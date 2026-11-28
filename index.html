@@ -1401,7 +1401,7 @@ function mixText(){
     `\\Delta S_B = -n_BR\\ln x_B = ${tS(sB)}`,
     `\\Delta_{mix}S = -nR(x_A\\ln x_A + x_B\\ln x_B) = ${tS(tot)}\\ >\\ 0`,
     `\\Delta_{mix}H = 0,\\ q = 0\\ \\Rightarrow\\ \\Delta S_{surr} = 0,\\ \\ \\Delta S_{univ} = \\Delta_{mix}S > 0\\ (\\text{자발적})`,
-    `\\text{저절로 다시 분리될 확률} \\sim \\left(\\tfrac12\\right)^{N}\\ \\to\\ 0\\quad(⑧\\ \\text{탭})`];
+    `\\text{저절로 다시 분리될 확률} \\sim \\left(\\tfrac12\\right)^{N}\\ \\to\\ 0\\quad(\\text{8번 탭 참고})`];   // 원문자(⑧)는 KaTeX 글꼴에 없어 경고가 나므로 수식 안에서는 쓰지 않음
   $('#mx-tex').innerHTML=L.map(l=>tex(l)).join('');
   const pts=[]; for(let i=1;i<200;i++){ const x=i/200; pts.push([x,-(x*Math.log(x)+(1-x)*Math.log(1-x))]); }
   plot($('#mx-plot'),{xr:[0,1],yr:[0,0.8],xlabel:'x_A',ylabel:'Δ_mix S / nR',lines:[{pts,color:'#7048e8',width:2.5},{pts:[[0,Math.log(2)],[1,Math.log(2)]],color:'#c8b6f2',width:1,dash:[4,4]}],
