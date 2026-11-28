@@ -1,0 +1,1622 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>thermo-2</title>
+<!--
+  thermo-2 : 열역학 제2법칙 실습 (물리화학, Ball Physical Chemistry 3장)
+  작성자: 강원대학교 식품공정공학연구실 윤원병
+  - 단일 HTML 파일. GitHub Pages 저장소 루트에 index.html 로 올리면 바로 동작합니다.
+  - 수식 표시는 KaTeX(CDN)를 사용합니다.
+  - 부호 규약: 물리화학 ΔU = q + w  (q, w > 0 : 계로 들어오는 에너지)
+  - 코드 구성: 0.공통 함수 → 1.실린더 그림 → 2.단계별 유도 → 각 탭(①~⑨) → 맨 끝 초기화
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+/* ===================== 기본 스타일 (색상 토큰) ===================== */
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#1c2230; --muted:#5b6475; --line:#dde1e8;
+  --accent:#1f5fd6; --accent-soft:#e7efff;
+  --q:#d9480f; --w:#2b8a3e; --u:#1f5fd6; --h:#7048e8;
+  --s:#0c8599;      /* 계의 엔트로피 */
+  --surr:#e67700;   /* 주위의 엔트로피 */
+  --univ:#7048e8;   /* 우주의 엔트로피 */
+  --good:#2b8a3e; --bad:#c92a2a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px;line-height:1.6}
+header{background:#14213d;color:#fff;padding:14px 20px 0}
+header h1{margin:0;font-size:22px;letter-spacing:.5px}
+header .sub{font-size:13px;opacity:.8;margin-bottom:10px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#cfd6e6;padding:9px 11px;font:inherit;font-size:13.5px;cursor:pointer;border-radius:8px 8px 0 0}
+nav button.on{background:var(--bg);color:var(--ink);font-weight:700}
+main{max-width:1320px;margin:0 auto;padding:16px}
+section.tab{display:none}
+section.tab.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;min-width:0}
+.card h2{margin:0 0 8px;font-size:18px}
+.card h3{margin:14px 0 6px;font-size:15px}
+.grid{display:grid;gap:14px}
+.grid>*{min-width:0}
+.lab-grid{grid-template-columns:270px 1fr}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:1fr 1fr 1fr}
+@media (max-width:900px){.lab-grid,.two,.three{grid-template-columns:1fr}}
+label.ctl{display:block;font-size:13px;color:var(--muted);margin:10px 0 2px}
+label.ctl b{color:var(--ink)}
+input[type=range]{width:100%}
+input[type=number]{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.btn.on{outline:2px solid var(--accent)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.proc-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.proc-list button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 6px;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.proc-list button.on{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+canvas{width:100%;display:block}
+.muted{color:var(--muted);font-size:13px}
+.note{background:#fff8e6;border:1px solid #f1d58a;border-radius:8px;padding:8px 12px;font-size:13.5px}
+.info{background:var(--accent-soft);border:1px solid #c4d6fb;border-radius:8px;padding:8px 12px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:#f0f2f6}
+tr.cur td{background:#eef4ff;font-weight:700}
+.bars .bar{display:grid;grid-template-columns:80px 1fr 110px;align-items:center;gap:8px;margin:5px 0}
+.bars .track{position:relative;height:20px;background:#f0f2f6;border-radius:4px}
+.bars .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:2px solid #9aa3b5}
+.bars .fill{position:absolute;top:2px;bottom:2px;border-radius:3px}
+.bars .val{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
+.steps .katex-display>.katex{font-size:1.05em}
+.steps .katex-display{margin:.45em 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.check-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fb{font-size:13px;min-height:18px}
+.ok{color:var(--good);font-weight:700}.ng{color:var(--bad);font-weight:700}
+.dstep{border-left:4px solid var(--accent);background:#fafbff;padding:6px 12px;margin:8px 0;border-radius:0 8px 8px 0;animation:fade .35s}
+.dstep h4{margin:2px 0;font-size:14px;color:var(--accent)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.quiz{background:#fff;border:1px dashed #9db6ec;border-radius:8px;padding:8px 12px;margin:8px 0}
+.quiz button{margin:4px 6px 4px 0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.quiz button.wrong{border-color:var(--bad);color:var(--bad)}
+.verdict{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:14px;margin:4px 0}
+.v-sp{background:#e6f4ea;color:#2b8a3e}.v-rev{background:#e7efff;color:#1f5fd6}.v-no{background:#fdecec;color:#c92a2a}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:18px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.big{font-size:17px}
+</style>
+</head>
+<body>
+<header>
+  <h1>thermo-2 · 열역학 제2법칙 실험실</h1>
+  <div class="sub">물리화학 (Ball, <i>Physical Chemistry</i> 3장 The Second and Third Laws) · 부호 규약 \(\Delta U = q + w\) · 작성자: 강원대학교 식품공정공학연구실 윤원병</div>
+  <nav id="nav">
+    <button data-t="lim" class="on">① 1법칙의 한계</button>
+    <button data-t="car">② 순환·카르노</button>
+    <button data-t="abs">③ 절대온도</button>
+    <button data-t="ent">④ 엔트로피·2법칙</button>
+    <button data-t="sp">⑤ 자발성 판정</button>
+    <button data-t="cl">⑥ ΔS 계산</button>
+    <button data-t="mix">⑦ 혼합 엔트로피</button>
+    <button data-t="bz">⑧ 질서·볼츠만</button>
+    <button data-t="rx">⑨ 화학반응</button>
+  </nav>
+</header>
+
+<main>
+<!-- ======================================================= -->
+<!-- ① 1법칙의 한계                                           -->
+<!-- ======================================================= -->
+<section class="tab on" id="t-lim">
+  <div class="grid two">
+    <div class="card">
+      <h2>1법칙이 말해 주지 않는 것: 과정의 <u>방향</u></h2>
+      <p>열역학 제1법칙 \(\Delta U = q + w\)는 <b>에너지 보존</b>만을 말합니다. 에너지가 보존되기만 하면 어떤 과정이든 1법칙에 어긋나지 않습니다.</p>
+      <p>그러나 자연에서는 한쪽 방향으로만 저절로 일어나는 과정이 매우 많습니다.</p>
+      <ul>
+        <li>뜨거운 물체에서 차가운 물체로 열이 흐른다 (반대는 저절로 일어나지 않음)</li>
+        <li>기체는 진공으로 퍼진다 (저절로 한쪽에 모이지 않음)</li>
+        <li>마찰로 일이 열로 바뀐다 (열이 저절로 일로 되돌아오지 않음)</li>
+        <li>잉크가 물에 퍼지고, 커피와 우유가 섞인다</li>
+      </ul>
+      <p>반대 방향의 과정도 에너지는 보존되므로 1법칙만으로는 <b>"일어나는가, 일어나지 않는가"</b>를 판단할 수 없습니다. 방향을 판단할 새로운 상태함수가 필요하며, 이것이 <b>엔트로피 \(S\)</b>와 <b>제2법칙</b>입니다.</p>
+      <div class="info">오른쪽 예제에서 정방향과 역방향을 모두 재생해 보세요. 두 방향 모두 1법칙은 만족하지만 엔트로피 변화의 부호는 반대입니다. (엔트로피 계산은 ④, ⑥ 탭에서 자세히 배웁니다.)</div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div style="flex:1;min-width:200px"><label class="ctl">예제</label><select id="lim-ex"></select></div>
+      </div>
+      <div class="muted" id="lim-desc" style="margin-top:6px"></div>
+      <div class="grid two" style="gap:8px">
+        <div><label class="ctl" id="lim-a-l"></label><input type="range" id="lim-a"></div>
+        <div><label class="ctl" id="lim-b-l"></label><input type="range" id="lim-b"></div>
+      </div>
+      <canvas id="lim-cv" style="height:280px;margin-top:8px"></canvas>
+      <div class="row"><button class="btn" id="lim-fw">▶ 정방향 (실제 일어나는 방향)</button><button class="btn ghost" id="lim-bw">◀ 역방향 (가상)</button></div>
+      <div id="lim-table" style="margin-top:10px"></div>
+      <div id="lim-tex" class="steps"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ② 순환·카르노                                            -->
+<!-- ======================================================= -->
+<section class="tab" id="t-car">
+  <div class="grid two">
+    <div class="card">
+      <h2>순환 과정(cycle)은 왜 필요한가?</h2>
+      <p>기체를 한 번 팽창시키면 일을 얻지만 피스톤은 끝없이 팽창할 수 없습니다. <b>계속</b> 일을 얻으려면 계가 <b>처음 상태로 되돌아와야</b> 합니다. 이것이 순환 과정이며, 열기관(엔진)은 모두 순환 과정으로 작동합니다.</p>
+      $$\oint dU = 0 \;\Rightarrow\; q_{cycle} + w_{cycle} = 0 \;\Rightarrow\; -w_{cycle} = q_h + q_c$$
+      <p>되돌아올 때 일부 열 \(q_c\)는 반드시 저온부로 버려집니다. 따라서 흡수한 열을 모두 일로 바꿀 수 없습니다.</p>
+      $$\text{효율 } \ e = \frac{-w_{cycle}}{q_h} = \frac{q_h + q_c}{q_h} = 1 + \frac{q_c}{q_h}\qquad(q_c<0)$$
+    </div>
+    <div class="card">
+      <h2>카르노 순환 (Carnot cycle): 가역 단계 4개</h2>
+      <table>
+        <tr><th>단계</th><th>과정</th><th>q</th><th>w</th><th>ΔS</th></tr>
+        <tr><td>1→2</td><td>등온 가역 팽창 (T<sub>h</sub>)</td><td>\(nRT_h\ln\frac{V_2}{V_1}\)</td><td>\(-q\)</td><td>\(nR\ln\frac{V_2}{V_1}\)</td></tr>
+        <tr><td>2→3</td><td>단열 가역 팽창 (T<sub>h</sub>→T<sub>c</sub>)</td><td>0</td><td>\(nC_{V,m}(T_c-T_h)\)</td><td>0 (등엔트로피)</td></tr>
+        <tr><td>3→4</td><td>등온 가역 압축 (T<sub>c</sub>)</td><td>\(nRT_c\ln\frac{V_4}{V_3}\)</td><td>\(-q\)</td><td>\(nR\ln\frac{V_4}{V_3}\)</td></tr>
+        <tr><td>4→1</td><td>단열 가역 압축 (T<sub>c</sub>→T<sub>h</sub>)</td><td>0</td><td>\(nC_{V,m}(T_h-T_c)\)</td><td>0 (등엔트로피)</td></tr>
+      </table>
+      <p class="muted">단열 단계에서 \(\frac{V_3}{V_2}=\frac{V_4}{V_1}=\left(\frac{T_h}{T_c}\right)^{C_{V,m}/R}\) 이므로 \(\frac{V_4}{V_3}=\frac{V_1}{V_2}\).
+      결과: \(e_{Carnot} = 1 - \dfrac{T_c}{T_h}\). 켈빈 서술: <b>하나의 열저장조</b>에서 열을 받아 모두 일로 바꾸는 순환기관은 없다.</p>
+    </div>
+  </div>
+  <div class="grid lab-grid">
+    <div class="card">
+      <h2>조건 설정</h2>
+      <label class="ctl">작동 방식</label>
+      <select id="car-mode"><option value="eng">열기관 (1→2→3→4→1)</option><option value="ref">냉동기·열펌프 (역순환 1→4→3→2→1)</option></select>
+      <label class="ctl">작업 물질 (이상기체)</label>
+      <select id="car-gas"><option value="mono">단원자 C<sub>V,m</sub>=3/2 R</option><option value="di">이원자 C<sub>V,m</sub>=5/2 R</option></select>
+      <label class="ctl">n = <b id="car-n-v"></b> mol</label><input type="range" id="car-n" min="0.2" max="3" step="0.1" value="1">
+      <label class="ctl">고온 T<sub>h</sub> = <b id="car-Th-v"></b> K</label><input type="range" id="car-Th" min="350" max="1000" step="10" value="600">
+      <label class="ctl">저온 T<sub>c</sub> = <b id="car-Tc-v"></b> K</label><input type="range" id="car-Tc" min="200" max="900" step="10" value="300">
+      <label class="ctl">V₁ = <b id="car-V1-v"></b> L</label><input type="range" id="car-V1" min="1" max="10" step="0.5" value="2">
+      <label class="ctl">등온 팽창비 V₂/V₁ = <b id="car-r-v"></b></label><input type="range" id="car-r" min="1.5" max="4" step="0.1" value="2.5">
+      <div class="row" style="margin-top:12px"><button class="btn" id="car-play">▶ 순환 재생</button></div>
+      <label class="ctl">순환 위치 <b id="car-u-v"></b></label><input type="range" id="car-u" min="0" max="3.999" step="0.005" value="0">
+      <div class="row" id="car-stepbtn" style="margin-top:6px"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="grid three">
+          <div><div class="muted" style="text-align:center">실린더·피스톤</div><canvas id="car-cyl" style="height:330px"></canvas></div>
+          <div><div class="muted" style="text-align:center">P–V 선도 (면적 = |w<sub>cycle</sub>|)</div><canvas id="car-pv" style="height:330px"></canvas></div>
+          <div><div class="muted" style="text-align:center">T–S 선도 (등엔트로피 = 수직선)</div><canvas id="car-ts" style="height:330px"></canvas></div>
+        </div>
+      </div>
+      <div class="grid two">
+        <div class="card"><h3 style="margin-top:0">단계별 에너지와 엔트로피</h3><div id="car-table"></div></div>
+        <div class="card steps"><h3 style="margin-top:0">열 흐름과 효율</h3><canvas id="car-eng" style="height:210px"></canvas><div id="car-tex"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ③ 절대온도                                               -->
+<!-- ======================================================= -->
+<section class="tab" id="t-abs">
+  <div class="grid two">
+    <div class="card steps" id="abs-box"></div>
+    <div>
+      <div class="card">
+        <h2>기관의 직렬 연결 = 하나의 기관</h2>
+        <svg viewBox="0 0 520 270" style="width:100%;max-width:560px">
+          <defs><marker id="mk" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
+          <rect x="20" y="8" width="200" height="32" rx="6" fill="#ffd8cc"/><text x="120" y="29" text-anchor="middle" font-size="14">θ₁ (고온)</text>
+          <rect x="20" y="118" width="200" height="32" rx="6" fill="#efe6ff"/><text x="120" y="139" text-anchor="middle" font-size="14">θ₂ (중간)</text>
+          <rect x="20" y="228" width="200" height="32" rx="6" fill="#d6e6ff"/><text x="120" y="249" text-anchor="middle" font-size="14">θ₃ (저온)</text>
+          <line x1="120" y1="40" x2="120" y2="60" stroke="#d9480f" stroke-width="3" marker-end="url(#mk)"/><text x="128" y="55" font-size="12" fill="#d9480f">q₁</text>
+          <circle cx="120" cy="79" r="17" fill="#eef0f4" stroke="#3d4558" stroke-width="2"/><text x="120" y="84" text-anchor="middle" font-weight="700">A</text>
+          <line x1="120" y1="96" x2="120" y2="116" stroke="#d9480f" stroke-width="3" marker-end="url(#mk)"/><text x="128" y="111" font-size="12" fill="#d9480f">q₂</text>
+          <line x1="137" y1="79" x2="185" y2="79" stroke="#2b8a3e" stroke-width="3" marker-end="url(#mk)"/><text x="190" y="83" font-size="12" fill="#2b8a3e">w_A</text>
+          <line x1="120" y1="150" x2="120" y2="170" stroke="#d9480f" stroke-width="3" marker-end="url(#mk)"/><text x="128" y="165" font-size="12" fill="#d9480f">q₂</text>
+          <circle cx="120" cy="189" r="17" fill="#eef0f4" stroke="#3d4558" stroke-width="2"/><text x="120" y="194" text-anchor="middle" font-weight="700">B</text>
+          <line x1="120" y1="206" x2="120" y2="226" stroke="#d9480f" stroke-width="3" marker-end="url(#mk)"/><text x="128" y="221" font-size="12" fill="#d9480f">q₃</text>
+          <line x1="137" y1="189" x2="185" y2="189" stroke="#2b8a3e" stroke-width="3" marker-end="url(#mk)"/><text x="190" y="193" font-size="12" fill="#2b8a3e">w_B</text>
+          <text x="262" y="142" text-anchor="middle" font-size="30" fill="#5b6475">=</text>
+          <rect x="300" y="8" width="200" height="32" rx="6" fill="#ffd8cc"/><text x="400" y="29" text-anchor="middle" font-size="14">θ₁</text>
+          <rect x="300" y="228" width="200" height="32" rx="6" fill="#d6e6ff"/><text x="400" y="249" text-anchor="middle" font-size="14">θ₃</text>
+          <line x1="400" y1="40" x2="400" y2="112" stroke="#d9480f" stroke-width="3" marker-end="url(#mk)"/><text x="408" y="80" font-size="12" fill="#d9480f">q₁</text>
+          <circle cx="400" cy="134" r="20" fill="#eef0f4" stroke="#3d4558" stroke-width="2"/><text x="400" y="139" text-anchor="middle" font-weight="700">C</text>
+          <line x1="400" y1="154" x2="400" y2="226" stroke="#d9480f" stroke-width="3" marker-end="url(#mk)"/><text x="408" y="195" font-size="12" fill="#d9480f">q₃</text>
+          <line x1="420" y1="134" x2="470" y2="134" stroke="#2b8a3e" stroke-width="3" marker-end="url(#mk)"/><text x="440" y="126" font-size="11" fill="#2b8a3e">w_A+w_B</text>
+        </svg>
+        <p class="muted">A의 버린 열 q₂를 B가 그대로 받으면, 중간 열저장조 θ₂는 아무 변화가 없습니다. 따라서 A+B는 θ₁과 θ₃ 사이에서 작동하는 하나의 가역기관 C와 같습니다.</p>
+      </div>
+      <div class="card">
+        <h2>카르노 온도계</h2>
+        <p class="muted">기준 열저장조(물의 삼중점, 273.16 K)와 미지의 열저장조 사이에서 가역기관을 돌려 열의 비를 측정하면, 작업물질과 상관없이 온도가 정해집니다.</p>
+        <label class="ctl">측정한 열의 비 |q<sub>x</sub>| / |q<sub>ref</sub>| = <b id="abs-ratio-v"></b></label>
+        <input type="range" id="abs-ratio" min="0.05" max="4" step="0.01" value="1.366">
+        <div id="abs-out" class="steps"></div>
+        <h3>효율과 온도: \(e = 1 - T_c/T_h\)</h3>
+        <label class="ctl">T<sub>h</sub> = <b id="abs-Th-v"></b> K</label><input type="range" id="abs-Th" min="350" max="1500" step="10" value="800">
+        <canvas id="abs-eta" style="height:230px"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ④ 엔트로피와 2법칙                                        -->
+<!-- ======================================================= -->
+<section class="tab" id="t-ent">
+  <div class="card">
+    <h2>엔트로피의 정의와 열역학 제2법칙</h2>
+    <p class="muted">각 단계를 순서대로 열어 보세요. 확인 질문에 답해야 다음 단계가 열립니다.</p>
+    <div class="row">
+      <button class="btn ghost" data-grp="ent" data-set="A">A. 엔트로피의 정의</button>
+      <button class="btn ghost" data-grp="ent" data-set="B">B. 클라우지우스 부등식 → 제2법칙</button>
+      <button class="btn ghost" data-grp="ent" data-set="C">C. 제2법칙의 여러 표현</button>
+    </div>
+  </div>
+  <div class="grid two">
+    <div class="card steps" id="ent-box"></div>
+    <div class="card">
+      <h2>임의의 가역 순환 = 작은 카르노 순환들의 합</h2>
+      <p class="muted">검은 타원이 임의의 가역 순환입니다. 단열선(등엔트로피선)과 등온선으로 잘게 나누면 각 조각은 카르노 순환이 됩니다. 인접한 조각의 안쪽 단열선은 서로 반대 방향으로 지나가므로 상쇄되고, 바깥 지그재그 경로만 남아 원래 순환에 가까워집니다.</p>
+      <label class="ctl">카르노 순환 수 N = <b id="ent-N-v"></b></label>
+      <input type="range" id="ent-N" min="1" max="40" step="1" value="16">
+      <canvas id="ent-cv" style="height:380px"></canvas>
+      <div class="steps" id="ent-sum"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ⑤ 자발성 판정                                             -->
+<!-- ======================================================= -->
+<section class="tab" id="t-sp">
+  <div class="card">
+    <h2>판정 기준: \(\Delta S_{univ} = \Delta S_{sys} + \Delta S_{surr}\)</h2>
+    <div class="row" style="gap:16px">
+      <span class="verdict v-sp">ΔS<sub>univ</sub> &gt; 0 : 자발적 (비가역)</span>
+      <span class="verdict v-rev">ΔS<sub>univ</sub> = 0 : 가역 (평형)</span>
+      <span class="verdict v-no">ΔS<sub>univ</sub> &lt; 0 : 불가능</span>
+    </div>
+    <p class="muted" style="margin-top:6px">고립계는 주위와 열·일을 주고받지 않으므로 \(\Delta S_{surr}=0\)이고 \(\Delta S_{sys}\)만으로 판정합니다. 주위는 큰 열저장조로 보아 \(\Delta S_{surr} = -q_{sys}/T_{surr}\).</p>
+  </div>
+  <div class="grid lab-grid">
+    <div class="card">
+      <h2>예제 선택</h2>
+      <div class="proc-list" id="sp-list" style="grid-template-columns:1fr"></div>
+      <label class="ctl" id="sp-a-l"></label><input type="range" id="sp-a">
+      <div id="sp-b-wrap"><label class="ctl" id="sp-b-l"></label><input type="range" id="sp-b"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="sp-dir">⇄ 방향 뒤집기</button></div>
+      <p class="muted" id="sp-dir-note"></p>
+    </div>
+    <div>
+      <div class="card">
+        <h2 id="sp-title"></h2>
+        <div class="muted" id="sp-desc"></div>
+        <canvas id="sp-cv" style="height:250px;margin-top:6px"></canvas>
+      </div>
+      <div class="grid two">
+        <div class="card"><h3 style="margin-top:0">엔트로피 변화</h3><div class="bars" id="sp-bars"></div><div id="sp-verdict"></div></div>
+        <div class="card steps"><h3 style="margin-top:0">계산</h3><div id="sp-tex"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ⑥ ΔS 계산                                                -->
+<!-- ======================================================= -->
+<section class="tab" id="t-cl">
+  <div class="grid lab-grid">
+    <div class="card">
+      <h2>조건 설정</h2>
+      <div id="cl-gasbox">
+        <label class="ctl">기체 (이상기체)</label>
+        <select id="cl-gas"><option value="mono">단원자: C<sub>V,m</sub>=3/2 R</option><option value="di">이원자: C<sub>V,m</sub>=5/2 R</option></select>
+      </div>
+      <label class="ctl">물질량 n = <b id="cl-n-v"></b> mol</label><input type="range" id="cl-n" min="0.2" max="5" step="0.1" value="1">
+      <div id="cl-tpbox">
+        <label class="ctl">초기 온도 T₁ = <b id="cl-T1-v"></b> K</label><input type="range" id="cl-T1" min="150" max="800" step="5" value="300">
+        <label class="ctl">초기 압력 P₁ = <b id="cl-P1-v"></b> bar</label><input type="range" id="cl-P1" min="0.5" max="10" step="0.1" value="2">
+      </div>
+      <label class="ctl" style="margin-top:14px">과정 선택</label>
+      <div class="proc-list" id="cl-list"></div>
+      <label class="ctl" id="cl-par-l"></label><input type="range" id="cl-par">
+      <div id="cl-par2-wrap"><label class="ctl" id="cl-par2-l"></label><input type="range" id="cl-par2"></div>
+      <div id="cl-path-wrap"><label class="ctl">계산 경로</label>
+        <select id="cl-path"><option value="A">A: 등온(P₁→P₂) → 등압(T₁→T₂)</option><option value="B">B: 등압(T₁→T₂) → 등온(P₁→P₂)</option><option value="C">C: 등적(T₁→T₂) → 등온(V 변화)</option></select></div>
+      <div id="cl-surr-wrap"><label class="ctl">주위 (열을 공급하는 방법)</label>
+        <select id="cl-surr"><option value="rev">가역: 계와 온도가 같은 열저장조를 연속으로 사용</option><option value="res">비가역: T₂인 단일 열저장조에 접촉</option></select></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="cl-play">▶ 진행</button><button class="btn ghost" id="cl-reset">↺ 처음으로</button></div>
+      <label class="ctl">진행도 <b id="cl-s-v"></b></label><input type="range" id="cl-s" min="0" max="1" step="0.005" value="0">
+      <label class="ctl"><input type="checkbox" id="cl-hide"> <b>학습 모드</b>: 결과를 숨기고 직접 계산</label>
+      <button class="btn ghost" id="cl-rand" style="width:100%;margin-top:6px">🎲 무작위 조건으로 문제 만들기</button>
+    </div>
+    <div>
+      <div class="card">
+        <h2 id="cl-title"></h2>
+        <div class="muted" id="cl-desc"></div>
+        <div class="grid three" style="margin-top:8px">
+          <div><div class="muted" style="text-align:center" id="cl-cap1">계</div><canvas id="cl-cyl" style="height:330px"></canvas></div>
+          <div><div class="muted" style="text-align:center" id="cl-cap2">P–V 선도</div><canvas id="cl-pv" style="height:330px"></canvas></div>
+          <div><div class="muted" style="text-align:center">T–S 선도 (S는 상태 1 기준)</div><canvas id="cl-ts" style="height:330px"></canvas></div>
+        </div>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3 style="margin-top:0">엔트로피 변화 (현재 진행도까지)</h3>
+          <div class="bars" id="cl-bars"></div>
+          <div id="cl-verdict"></div>
+          <div id="cl-energy" class="muted"></div>
+          <h3>상태</h3><div id="cl-states"></div>
+        </div>
+        <div class="card steps">
+          <h3 style="margin-top:0">계산 과정</h3>
+          <div id="cl-check" style="display:none">
+            <p class="muted">J/K 단위로 입력하세요 (부호 포함, 허용오차 ±2%).</p>
+            <div class="check-grid">
+              <div><label class="ctl">ΔS<sub>sys</sub></label><input type="number" id="ck-sys"><div class="fb" id="fb-sys"></div></div>
+              <div><label class="ctl">ΔS<sub>surr</sub></label><input type="number" id="ck-surr"><div class="fb" id="fb-surr"></div></div>
+              <div><label class="ctl">ΔS<sub>univ</sub></label><input type="number" id="ck-univ"><div class="fb" id="fb-univ"></div></div>
+            </div>
+            <div class="row" style="margin-top:6px"><button class="btn" id="ck-go">채점</button><button class="btn ghost" id="ck-show">풀이 보기</button></div>
+          </div>
+          <div id="cl-steps"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ⑦ 혼합 엔트로피                                           -->
+<!-- ======================================================= -->
+<section class="tab" id="t-mix">
+  <div class="grid lab-grid">
+    <div class="card">
+      <h2>두 이상기체의 혼합</h2>
+      <p class="muted">같은 T, P의 기체 A와 B가 칸막이로 나뉘어 있습니다. 각 칸의 부피는 물질량에 비례합니다.</p>
+      <label class="ctl">n<sub>A</sub> = <b id="mx-nA-v"></b> mol</label><input type="range" id="mx-nA" min="0.2" max="3" step="0.1" value="1">
+      <label class="ctl">n<sub>B</sub> = <b id="mx-nB-v"></b> mol</label><input type="range" id="mx-nB" min="0.2" max="3" step="0.1" value="1">
+      <label class="ctl"><input type="checkbox" id="mx-same"> 같은 기체 (A = B)</label>
+      <div class="row" style="margin-top:10px"><button class="btn" id="mx-go">칸막이 제거</button><button class="btn ghost" id="mx-reset">↺ 다시</button></div>
+      <div id="mx-count" class="muted" style="margin-top:10px"></div>
+    </div>
+    <div>
+      <div class="card"><canvas id="mx-cv" style="height:300px"></canvas></div>
+      <div class="grid two">
+        <div class="card steps"><h3 style="margin-top:0">혼합 엔트로피 계산</h3><div id="mx-tex"></div></div>
+        <div class="card"><h3 style="margin-top:0">\(\Delta_{mix}S\,/\,nR\) 대 조성 \(x_A\)</h3><canvas id="mx-plot" style="height:260px"></canvas>
+          <p class="muted">\(x_A = 0.5\)에서 최대 \(\ln 2 = 0.693\). 순수한 기체(x = 0 또는 1)에서는 0.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ⑧ 질서·볼츠만                                             -->
+<!-- ======================================================= -->
+<section class="tab" id="t-bz">
+  <div class="card">
+    <h2>질서와 무질서, 그리고 볼츠만 식 \(S = k\ln\Omega\)</h2>
+    <p>거시상태(macrostate: 온도, 압력, "왼쪽에 몇 개" 같은 측정량)는 같아도, 그것을 만드는 분자 배치(미시상태, microstate)는 여러 가지입니다. 그 수를 \(\Omega\)라 하면 엔트로피는
+    $$S = k\ln\Omega,\qquad k = \frac{R}{N_A} = 1.380649\times10^{-23}\ \text{J K}^{-1}$$
+    "무질서하다"는 것은 미시상태의 수가 많다는 뜻입니다. 계는 가장 많은 미시상태를 가진 거시상태로 저절로 이동하며, 이것이 엔트로피 증가입니다.</p>
+  </div>
+  <div class="grid two">
+    <div class="card">
+      <h2>A. 상자 속 N개 입자: 왼쪽 / 오른쪽</h2>
+      <label class="ctl">입자 수 N = <b id="bz-N-v"></b></label><input type="range" id="bz-N" min="2" max="60" step="1" value="10">
+      <div class="row" style="margin-top:6px"><button class="btn" id="bz-left">모두 왼쪽에서 시작</button><button class="btn ghost" id="bz-clr">관측 초기화</button></div>
+      <canvas id="bz-box" style="height:200px;margin-top:8px"></canvas>
+      <div id="bz-boxinfo" class="steps"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">거시상태별 확률: 이론 막대 \(\Omega(n_L)/2^N\), 관측 점</h3>
+      <canvas id="bz-hist" style="height:260px"></canvas>
+      <div class="steps" id="bz-histtex"></div>
+    </div>
+  </div>
+  <div class="grid two">
+    <div class="card">
+      <h2>B. 에너지 준위와 엔트로피 (아인슈타인 고체)</h2>
+      <p class="muted">N개의 진동자에 에너지 양자 q개(각각 ε)를 나누어 주는 방법의 수: \(\Omega = \dfrac{(q+N-1)!}{q!\,(N-1)!}\). 공은 각 진동자가 있는 에너지 준위입니다.</p>
+      <div class="grid two" style="gap:8px">
+        <div><label class="ctl">진동자 수 N = <b id="es-N-v"></b></label><input type="range" id="es-N" min="2" max="16" step="1" value="6"></div>
+        <div><label class="ctl">에너지 양자 수 q = <b id="es-q-v"></b></label><input type="range" id="es-q" min="0" max="40" step="1" value="8"></div>
+      </div>
+      <button class="btn ghost" id="es-shuf" style="margin-top:6px">다른 미시상태 보기</button>
+      <canvas id="es-cv" style="height:220px;margin-top:6px"></canvas>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">S/k = ln Ω 대 에너지 U = qε (기울기 = 1/kT)</h3>
+      <canvas id="es-S" style="height:260px"></canvas>
+      <div class="steps" id="es-tex"></div>
+    </div>
+  </div>
+  <div class="grid two">
+    <div class="card">
+      <h2>C. 두 고체의 열 접촉: 열은 왜 뜨거운 쪽에서 흐르는가?</h2>
+      <div class="grid two" style="gap:8px">
+        <div><label class="ctl">N<sub>A</sub> = <b id="tw-NA-v"></b></label><input type="range" id="tw-NA" min="5" max="80" step="1" value="30"></div>
+        <div><label class="ctl">N<sub>B</sub> = <b id="tw-NB-v"></b></label><input type="range" id="tw-NB" min="5" max="80" step="1" value="50"></div>
+        <div><label class="ctl">전체 양자 q<sub>tot</sub> = <b id="tw-q-v"></b></label><input type="range" id="tw-q" min="10" max="150" step="1" value="60"></div>
+        <div><label class="ctl">처음 A의 양자 q<sub>A</sub> = <b id="tw-qA-v"></b></label><input type="range" id="tw-qA" min="0" max="150" step="1" value="50"></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="tw-go">▶ 열 교환 진행</button></div>
+      <div class="steps" id="tw-tex" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">ln Ω 대 q<sub>A</sub> (Ω<sub>tot</sub> = Ω<sub>A</sub>Ω<sub>B</sub>)</h3>
+      <canvas id="tw-cv" style="height:280px"></canvas>
+    </div>
+  </div>
+  <div class="grid two">
+    <div class="card">
+      <h2>D. 볼츠만 분포: 온도, 준위 간격, 엔트로피</h2>
+      <label class="ctl">에너지 준위 종류</label>
+      <select id="lv-type"><option value="vib">등간격 준위 (진동자): E = iε</option><option value="box">상자 속 입자: E ∝ n²/L²</option></select>
+      <label class="ctl">온도 kT/ε = <b id="lv-T-v"></b></label><input type="range" id="lv-T" min="0" max="1" step="0.005" value="0.45">
+      <div id="lv-L-wrap"><label class="ctl">상자 길이 L (상대값) = <b id="lv-L-v"></b></label><input type="range" id="lv-L" min="1" max="5" step="0.1" value="1"></div>
+      <div class="steps" id="lv-tex"></div>
+    </div>
+    <div class="card"><canvas id="lv-cv" style="height:320px"></canvas></div>
+  </div>
+  <div class="grid two">
+    <div class="card">
+      <h2>E. 질서·무질서와 표준 몰 엔트로피 (298 K)</h2>
+      <table>
+        <tr><th>물질</th><th>S°<sub>m</sub> (J mol⁻¹ K⁻¹)</th><th>해석</th></tr>
+        <tr><td>C (다이아몬드)</td><td>2.38</td><td rowspan="2">단단한 결정: 낮은 S</td></tr>
+        <tr><td>C (흑연)</td><td>5.74</td></tr>
+        <tr><td>H₂O (l)</td><td>69.9</td><td rowspan="2">기체 ≫ 액체: 운동의 자유</td></tr>
+        <tr><td>H₂O (g)</td><td>188.8</td></tr>
+        <tr><td>He (g) / Ar (g)</td><td>126.2 / 154.8</td><td>무거울수록 병진 준위 간격 ↓ → S ↑</td></tr>
+        <tr><td>CH₄ / C₂H₆ / C₃H₈ (g)</td><td>186.3 / 229.6 / 270.3</td><td>원자 수 ↑ → 회전·진동 준위 ↑ → S ↑</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>제3법칙과 절대 엔트로피</h2>
+      <p><b>제3법칙</b>: 절대영도에서 완전한 결정의 엔트로피는 0이다. 모든 입자가 바닥상태 하나에 있으므로 \(\Omega = 1\)이고 \(S = k\ln 1 = 0\)입니다.</p>
+      <p>따라서 엔트로피는 (U, H와 달리) <b>절대값</b>을 정할 수 있습니다.</p>
+      $$S(T) = \int_0^{T_m}\frac{C_P(s)}{T}dT + \frac{\Delta_{fus}H}{T_m} + \int_{T_m}^{T_b}\frac{C_P(l)}{T}dT + \frac{\Delta_{vap}H}{T_b} + \int_{T_b}^{T}\frac{C_P(g)}{T}dT$$
+      <p class="muted">저온에서는 데바이 \(T^3\) 법칙 \(C_P \approx aT^3\)을 사용합니다. 위 식의 단계별 계산은 ⑥ 탭의 "물 가열 (상변화 포함)"에서 연습할 수 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= -->
+<!-- ⑨ 화학반응의 엔트로피                                      -->
+<!-- ======================================================= -->
+<section class="tab" id="t-rx">
+  <div class="grid lab-grid">
+    <div class="card">
+      <h2>반응 선택</h2>
+      <select id="rx-sel"></select>
+      <div class="quiz" id="rx-quiz"></div>
+      <label class="ctl">온도 T = <b id="rx-T-v"></b> K</label><input type="range" id="rx-T" min="250" max="1500" step="5" value="298">
+      <p class="muted">\(\Delta_r C_P\)는 일정하다고 가정하고, 상변화(예: 물의 끓음)는 고려하지 않습니다.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h2 id="rx-eq" class="big"></h2>
+        <div id="rx-table"></div>
+        <canvas id="rx-bar" style="height:170px;margin-top:10px"></canvas>
+      </div>
+      <div class="grid two">
+        <div class="card steps"><h3 style="margin-top:0">계산</h3><div id="rx-tex"></div></div>
+        <div class="card"><h3 style="margin-top:0">온도에 따른 자발성 (1 bar 표준상태)</h3><canvas id="rx-plot" style="height:280px"></canvas><p class="muted" id="rx-note"></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>thermo-2 · 작성자: 강원대학교 식품공정공학연구실 윤원병 · 참고: Ball, <i>Physical Chemistry</i> Ch. 3 (The Second and Third Laws of Thermodynamics)</footer>
+
+<script>
+/* =====================================================================
+   0. 공통 상수와 도우미 함수
+   ===================================================================== */
+const R  = 8.314;     // J/(mol·K)
+const RL = 0.08314;   // L·bar/(mol·K)
+const LB = 100;       // 1 L·bar = 100 J
+const GAS = { mono:{Cvm:1.5*R}, di:{Cvm:2.5*R} };
+const MACROS = {"\\dbar":"{\\text{đ}}"};
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+function tex(s, display=true){ return katex.renderToString(s,{displayMode:display,throwOnError:false,strict:false,macros:MACROS}); }
+function md(s){ return s.replace(/\\\((.+?)\\\)/g,(m,a)=>tex(a,false)); }
+const nf = (x,d=2)=> (Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toFixed(d);
+const pr = (x,d=2)=> x<0 ? `(${nf(x,d)})` : nf(x,d);      // 음수면 괄호
+const J  = x => Math.abs(x)<0.5 ? '0' : Math.round(x).toString();
+const tJ = x => J(x)+'\\ \\text{J}';
+const tS = (x,d=2) => nf(x,d)+'\\ \\text{J K}^{-1}';
+function Jtxt(x){ if(Math.abs(x)<0.5) return '0 J'; const a=Math.abs(x), s=x<0?'−':'+'; return a>=10000? s+(a/1000).toFixed(2)+' kJ' : s+Math.round(a)+' J'; }
+function Stxt(x){ if(Math.abs(x)<0.005) return '0 J/K'; return (x<0?'−':'+')+Math.abs(x).toFixed(2)+' J/K'; }
+function fit(cv){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); return {ctx,W:w,H:h};
+}
+function tColor(T,a=1){ const t=Math.max(0,Math.min(1,(T-120)/800)); return `hsla(${230-230*t},80%,${48+4*t}%,${a})`; }
+function niceStep(r,n=5){ const raw=r/n, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p; return (m<1.5?1:m<3?2:m<7?5:10)*p; }
+const FONT='"Noto Sans KR",sans-serif';
+// 계승의 로그 (볼츠만 탭에서 사용)
+const LNF=[0]; for(let i=1;i<=4000;i++) LNF[i]=LNF[i-1]+Math.log(i);
+const lnC=(N,k)=>LNF[N]-LNF[k]-LNF[N-k];
+const lnOm=(N,q)=>LNF[q+N-1]-LNF[q]-LNF[N-1];    // 아인슈타인 고체
+
+/* ---------------------------------------------------------------------
+   범용 2차원 그래프 (P-V, T-S, 각종 곡선)
+   spec = {xr, yr, xlabel, ylabel, fills:[{pts,color}], lines:[{pts,color,width,dash,arrow}],
+           points:[{x,y,color,label,hollow,r}], texts:[{x,y,text,color,align,bold}], zeroY}
+   --------------------------------------------------------------------- */
+function plot(cv, sp){
+  const {ctx,W,H}=fit(cv);
+  const L=56,Rm=14,T=16,B=42, pw=W-L-Rm, ph=H-T-B;
+  const X=x=>L+(x-sp.xr[0])/(sp.xr[1]-sp.xr[0])*pw;
+  const Y=y=>T+ph-(y-sp.yr[0])/(sp.yr[1]-sp.yr[0])*ph;
+  ctx.clearRect(0,0,W,H); ctx.font='12px '+FONT; ctx.lineWidth=1;
+  const sx=niceStep(sp.xr[1]-sp.xr[0]), sy=niceStep(sp.yr[1]-sp.yr[0]);
+  ctx.strokeStyle='#eceff4'; ctx.fillStyle='#5b6475'; ctx.textAlign='center';
+  for(let x=Math.ceil(sp.xr[0]/sx)*sx; x<=sp.xr[1]+1e-9; x+=sx){ ctx.beginPath();ctx.moveTo(X(x),T);ctx.lineTo(X(x),T+ph);ctx.stroke(); ctx.fillText(+x.toFixed(6),X(x),T+ph+15); }
+  ctx.textAlign='right';
+  for(let y=Math.ceil(sp.yr[0]/sy)*sy; y<=sp.yr[1]+1e-9; y+=sy){ ctx.beginPath();ctx.moveTo(L,Y(y));ctx.lineTo(L+pw,Y(y));ctx.stroke(); ctx.fillText(+y.toFixed(6),L-5,Y(y)+4); }
+  ctx.strokeStyle='#8a93a6'; ctx.strokeRect(L,T,pw,ph);
+  if(sp.zeroY && sp.yr[0]<0 && sp.yr[1]>0){ ctx.strokeStyle='#5b6475'; ctx.beginPath(); ctx.moveTo(L,Y(0)); ctx.lineTo(L+pw,Y(0)); ctx.stroke(); }
+  ctx.fillStyle='#1c2230'; ctx.textAlign='center'; ctx.fillText(sp.xlabel||'',L+pw/2,H-6);
+  ctx.save(); ctx.translate(13,T+ph/2); ctx.rotate(-Math.PI/2); ctx.fillText(sp.ylabel||'',0,0); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(L,T,pw,ph); ctx.clip();
+  for(const f of sp.fills||[]){ if(f.pts.length<3)continue; ctx.fillStyle=f.color; ctx.beginPath(); f.pts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1]))); ctx.closePath(); ctx.fill(); }
+  for(const l of sp.lines||[]){ if(l.pts.length<2)continue; ctx.strokeStyle=l.color; ctx.lineWidth=l.width||2; ctx.setLineDash(l.dash||[]); ctx.beginPath(); l.pts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1]))); ctx.stroke(); ctx.setLineDash([]);
+    if(l.arrow){ const n=l.pts.length, a=l.pts[n-2], b=l.pts[n-1]; arrowHead(ctx,X(a[0]),Y(a[1]),X(b[0]),Y(b[1]),l.color);} }
+  ctx.restore();
+  for(const p of sp.points||[]){ ctx.beginPath(); ctx.arc(X(p.x),Y(p.y),p.r||5,0,7);
+    if(p.hollow){ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke();} else {ctx.fillStyle=p.color;ctx.fill();}
+    if(p.label){ ctx.fillStyle='#1c2230'; ctx.font='bold 13px sans-serif'; ctx.textAlign='left'; ctx.fillText(p.label,X(p.x)+7,Y(p.y)-7); ctx.font='12px '+FONT; } }
+  for(const t of sp.texts||[]){ ctx.fillStyle=t.color||'#1c2230'; ctx.textAlign=t.align||'left'; ctx.font=(t.bold?'bold ':'')+'12.5px '+FONT; ctx.fillText(t.text,X(t.x),Y(t.y)); }
+  return {X,Y,L,T,pw,ph};
+}
+function arrowHead(ctx,x1,y1,x2,y2,c,s=9){ const a=Math.atan2(y2-y1,x2-x1); ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-s*Math.cos(a-0.45),y2-s*Math.sin(a-0.45)); ctx.lineTo(x2-s*Math.cos(a+0.45),y2-s*Math.sin(a+0.45)); ctx.fill(); }
+function arrow(ctx,x1,y1,x2,y2,c,w=3){ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); arrowHead(ctx,x1,y1,x2,y2,c,8+w); }
+function rbox(ctx,x,y,w,h,fill,label,sub,col='#1c2230'){ ctx.fillStyle=fill; ctx.fillRect(x,y,w,h); ctx.strokeStyle='#5b6475'; ctx.lineWidth=1.5; ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle=col; ctx.textAlign='center'; ctx.font='bold 13px '+FONT; ctx.fillText(label,x+w/2,y+h/2+(sub?-3:5)); if(sub){ ctx.font='12px '+FONT; ctx.fillText(sub,x+w/2,y+h/2+14);} }
+function hatch(ctx,x,y,w,h){ ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip(); ctx.fillStyle='#fff1d6'; ctx.fillRect(x,y,w,h); ctx.strokeStyle='#e0a84a'; ctx.lineWidth=1;
+  for(let k=-h;k<w;k+=7){ ctx.beginPath(); ctx.moveTo(x+k,y+h); ctx.lineTo(x+k+h,y); ctx.stroke(); } ctx.restore(); }
+// 엔트로피 막대 (rows: [이름, 값, 색])
+function sBars(el, rows, hide, scale){
+  const m=scale||Math.max(0.01,...rows.map(r=>Math.abs(r[1])));
+  el.innerHTML=rows.map(([k,x,c])=>{ const f=Math.min(1,Math.abs(x)/m)*50;
+    return `<div class="bar"><b style="color:${c}">${k}</b><div class="track">${hide?'':`<div class="fill" style="background:${c};${x>=0?`left:50%;width:${f}%`:`left:${50-f}%;width:${f}%`}"></div>`}</div><span class="val">${hide?'?':Stxt(x)}</span></div>`; }).join('')
+    +`<div class="muted" style="display:flex;justify-content:space-between;padding:0 110px 0 88px"><span>− 감소</span><span>증가 +</span></div>`;
+}
+function verdict(u, scale){
+  const tol=Math.max(1e-4, 1e-4*(scale||1));
+  if(u>tol) return '<span class="verdict v-sp">ΔS<sub>univ</sub> &gt; 0 : 자발적 (비가역)</span>';
+  if(u<-tol) return '<span class="verdict v-no">ΔS<sub>univ</sub> &lt; 0 : 불가능 (저절로 일어나지 않음)</span>';
+  return '<span class="verdict v-rev">ΔS<sub>univ</sub> = 0 : 가역 (평형)</span>';
+}
+
+/* =====================================================================
+   1. 실린더-피스톤 그림 (thermo-1A와 같은 클래스, 열저장조 색상 추가)
+   ===================================================================== */
+class Cyl{
+  constructor(cv,N=70){ this.cv=cv; this.N=N; this.reset(0.5); }
+  reset(bound){ this.p=[]; for(let i=0;i<this.N;i++) this.p.push({x:Math.random(),y:Math.random()*bound*0.98,a:Math.random()*6.283}); }
+  step(dt,T,bound){
+    const sp=0.32*Math.sqrt(Math.max(T,20)/300);
+    for(const q of this.p){
+      q.x+=Math.cos(q.a)*sp*dt; q.y+=Math.sin(q.a)*sp*dt*0.8;
+      if(q.x<0){q.x=-q.x;q.a=Math.PI-q.a;} if(q.x>1){q.x=2-q.x;q.a=Math.PI-q.a;}
+      if(q.y<0){q.y=-q.y;q.a=-q.a;}
+      if(q.y>bound){ q.y=2*bound-q.y; if(q.y>bound||q.y<0) q.y=bound*Math.random(); q.a=-Math.abs(q.a); }
+    }
+  }
+  /* o = {bound, T, mode:'iso'|'adia'|'heat', heat, work, weight:{type,text,level}, wall, partition, showT, bathText, bathColor} */
+  draw(o){
+    const {ctx,W,H}=fit(this.cv); ctx.clearRect(0,0,W,H);
+    const cw=Math.min(W*0.5,190), x0=(W-cw)/2, x1=x0+cw, yb=H-64, ytop=62, Hin=yb-ytop;
+    const yOf=f=>yb-f*Hin;
+    if(o.mode==='adia'){
+      hatch(ctx,x0-14,ytop-10,14,Hin+24); hatch(ctx,x1,ytop-10,14,Hin+24); hatch(ctx,x0-14,yb,cw+28,14);
+      ctx.fillStyle='#a5701a'; ctx.font='12px '+FONT; ctx.textAlign='center'; ctx.fillText('단열벽 (q = 0)',W/2,yb+32);
+    }
+    if(o.mode==='iso'||o.mode==='heat'){
+      ctx.fillStyle= o.bathColor || (o.mode==='iso'?'#dbe9ff':(o.heat>0?'#ffe1d6':o.heat<0?'#d6ecff':'#eef0f4'));
+      ctx.fillRect(x0-30,yb+4,cw+60,30); ctx.strokeStyle='#9aa3b5'; ctx.strokeRect(x0-30,yb+4,cw+60,30);
+      ctx.fillStyle='#1c2230'; ctx.font='12px '+FONT; ctx.textAlign='center'; ctx.fillText(o.bathText||'열저장조', W/2, yb+24);
+      if(o.heat){ const c=o.heat>0?'#d9480f':'#1971c2';
+        for(const fx of [0.25,0.5,0.75]){ const x=x0+cw*fx; if(o.heat>0) arrow(ctx,x,yb+2,x,yb-28,c); else arrow(ctx,x,yb-28,x,yb+2,c); }
+        ctx.fillStyle=c; ctx.font='bold 13px sans-serif'; ctx.textAlign='left'; ctx.fillText(o.heat>0?'q > 0':'q < 0', Math.min(x1+18,W-48), yb-10); }
+    }
+    ctx.strokeStyle='#3d4558'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x0,ytop-10); ctx.lineTo(x0,yb); ctx.lineTo(x1,yb); ctx.lineTo(x1,ytop-10); ctx.stroke();
+    const gTop=yOf(o.bound);
+    ctx.fillStyle=tColor(o.T,0.12); ctx.fillRect(x0+1.5,gTop,cw-3,yb-gTop-1.5);
+    if(o.wall!=null){
+      const yw=yOf(o.wall); ctx.fillStyle='#3d4558'; ctx.fillRect(x0,yw-8,cw,8);
+      if(o.partition!=null){ const yp=yOf(o.partition); ctx.fillStyle='#f3f4f7'; ctx.fillRect(x0+1.5,yw,cw-3,yp-yw);
+        ctx.fillStyle='#8a93a6'; ctx.font='13px '+FONT; ctx.textAlign='center'; ctx.fillText('진공',W/2,(yw+yp)/2+4);
+        ctx.strokeStyle='#c92a2a'; ctx.lineWidth=3; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(x0,yp); ctx.lineTo(x1,yp); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    for(const q of this.p){ const px=x0+4+q.x*(cw-8), py=yb-3-q.y*(Hin-3); if(py<gTop) continue; ctx.fillStyle=tColor(o.T); ctx.beginPath(); ctx.arc(px,py,3.2,0,7); ctx.fill(); }
+    if(o.showT!==false){ ctx.fillStyle='#1c2230'; ctx.font='bold 13px sans-serif'; ctx.textAlign='left'; ctx.fillText('T = '+o.T.toFixed(0)+' K', x0+8, yb-10); }
+    if(o.wall==null){
+      ctx.fillStyle='#8a93a6'; ctx.fillRect(x0+2,gTop-12,cw-4,12); ctx.fillStyle='#6b7385'; ctx.fillRect(W/2-5,gTop-34,10,22);
+      const w=o.weight||{type:'none'};
+      if(w.type==='block'){ ctx.fillStyle='#495266'; ctx.fillRect(W/2-55,gTop-58,110,24); ctx.fillStyle='#fff'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center'; ctx.fillText(w.text||'',W/2,gTop-41); }
+      if(w.type==='sand'){ const k=Math.round(4+60*Math.max(0,Math.min(1,w.level))); ctx.fillStyle='#c9a227';
+        for(let i=0;i<k;i++){ const row=Math.floor(i/12), col=i%12; ctx.beginPath(); ctx.arc(W/2-33+col*6+(row%2)*3, gTop-38-row*5,2.6,0,7); ctx.fill(); }
+        ctx.fillStyle='#7a6212'; ctx.font='11px '+FONT; ctx.textAlign='center'; ctx.fillText('모래알 (가역: 조금씩 조절)',W/2,gTop-38-Math.ceil(k/12)*5-6); }
+      if(w.type==='pin'){ ctx.fillStyle='#c92a2a'; ctx.fillRect(x0-12,gTop-16,16,5); ctx.fillRect(x1-4,gTop-16,16,5); ctx.fillRect(x0-12,gTop+1,16,5); ctx.fillRect(x1-4,gTop+1,16,5);
+        ctx.font='11px '+FONT; ctx.textAlign='center'; ctx.fillText('고정핀 (V 일정)',W/2,gTop-40); }
+      if(o.work){ const c='#2b8a3e', ax=Math.min(x1+26,W-20); if(o.work>0) arrow(ctx,ax,gTop+20,ax,gTop-30,c); else arrow(ctx,ax,gTop-30,ax,gTop+20,c);
+        ctx.fillStyle=c; ctx.font='bold 12px sans-serif'; ctx.textAlign='right'; ctx.fillText(o.work>0?'팽창 w<0':'압축 w>0',W-4,gTop-36); }
+    }
+  }
+}
+
+/* =====================================================================
+   2. 단계별 유도 (확인 질문 포함) — ③, ④ 탭에서 사용
+   ===================================================================== */
+function makeStepper(box, sets, grp){
+  const st={cur:Object.keys(sets)[0],shown:1,wrong:-1};
+  function render(){
+    const D=sets[st.cur]; let h=`<h2>${D.title}</h2>`;
+    D.steps.slice(0,st.shown).forEach(s=>{ h+=`<div class="dstep"><h4>${s.h}</h4>${s.m?tex(s.m):''}${s.e?`<div class="muted">${md(s.e)}</div>`:''}</div>`; });
+    if(st.shown<D.steps.length){ const nx=D.steps[st.shown];
+      if(nx.q){ h+=`<div class="quiz"><b>확인:</b> ${md(nx.q.t)}<div>${nx.q.o.map((o,i)=>`<button data-i="${i}" class="${st.wrong===i?'wrong':''}">${md(o)}</button>`).join('')}</div>${st.wrong>=0?`<div class="ng" style="font-weight:400">힌트: ${md(nx.q.hint)}</div>`:''}</div>`; }
+      else h+=`<button class="btn" data-next>다음 단계 ▸</button>`;
+    } else h+=`<div class="note">완료! ${D.done||''}</div>`;
+    h+=` <button class="btn ghost" data-all style="margin-top:6px">모두 펼치기</button>`;
+    box.innerHTML=h;
+    const nb=box.querySelector('[data-next]'); if(nb) nb.onclick=()=>{st.shown++;st.wrong=-1;render();};
+    box.querySelector('[data-all]').onclick=()=>{st.shown=D.steps.length;render();};
+    box.querySelectorAll('.quiz button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, q=D.steps[st.shown].q; if(i===q.a){st.shown++;st.wrong=-1;} else st.wrong=i; render(); });
+  }
+  if(grp) $$(`[data-grp="${grp}"]`).forEach(b=>b.onclick=()=>{ st.cur=b.dataset.set; st.shown=1; st.wrong=-1; render(); });
+  render();
+}
+
+/* =====================================================================
+   ① 1법칙의 한계
+   ===================================================================== */
+const LIM={
+  heat:{name:'뜨거운 블록 ↔ 차가운 블록', desc:'열용량이 같은(C = 100 J/K) 두 구리 블록을 접촉시킵니다. 두 블록 전체는 고립계입니다.',
+        a:{l:'T<sub>A</sub> (뜨거운 블록, K)',min:320,max:600,step:5,def:400}, b:{l:'T<sub>B</sub> (차가운 블록, K)',min:200,max:310,step:5,def:300}},
+  gas:{name:'기체의 진공 팽창', desc:'단열 용기의 칸막이를 제거하면 이상기체가 진공으로 퍼집니다 (고립계: q = 0, w = 0).',
+        a:{l:'V₂/V₁',min:1.2,max:4,step:0.1,def:2}, b:{l:'n (mol)',min:0.5,max:3,step:0.1,def:1}},
+  fric:{name:'낙하하는 추가 물을 젓기 (줄 실험)', desc:'추가 내려가면서 날개를 돌려 단열 용기 속 물에 일을 합니다. 계 = 물 (298.15 K에서 시작).',
+        a:{l:'추가 한 일 (kJ)',min:1,max:50,step:1,def:20}, b:{l:'물 질량 (kg)',min:0.5,max:5,step:0.1,def:1}}
+};
+const lim={ex:'heat',s:0,dir:1,playing:false,par:{},parts:[],ang:0};
+for(const k in LIM) lim.par[k]={a:LIM[k].a.def,b:LIM[k].b.def};
+for(let i=0;i<70;i++) lim.parts.push({x:Math.random(),y:Math.random(),vx:(Math.random()-0.5)*0.8,vy:(Math.random()-0.5)*0.8});
+function limVals(){ const e=lim.ex,a=lim.par[e].a,b=lim.par[e].b;
+  if(e==='heat'){ const C=100,Tf=(a+b)/2, dS=C*Math.log(Tf/a)+C*Math.log(Tf/b); return {fw:{q:0,w:0,dU:0,dS},Tf,C}; }
+  if(e==='gas'){ const dS=b*R*Math.log(a); return {fw:{q:0,w:0,dU:0,dS}}; }
+  const C=b*4184, T1=298.15, T2=T1+a*1000/C, dS=C*Math.log(T2/T1); return {fw:{q:0,w:a*1000,dU:a*1000,dS},C,T1,T2};
+}
+function limUI(){
+  $('#lim-ex').innerHTML=Object.entries(LIM).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+  $('#lim-ex').onchange=()=>{ lim.ex=$('#lim-ex').value; lim.s=0; lim.dir=1; lim.playing=false; limSet(); };
+  ['a','b'].forEach(k=>$('#lim-'+k).oninput=()=>{ lim.par[lim.ex][k]=+$('#lim-'+k).value; lim.s=0; lim.playing=false; limText(); });
+  $('#lim-fw').onclick=()=>{ lim.dir=1; lim.s=0; lim.playing=true; limText(); };
+  $('#lim-bw').onclick=()=>{ lim.dir=-1; lim.s=0; lim.playing=true; limText(); };
+  limSet();
+}
+function limSet(){ const d=LIM[lim.ex]; $('#lim-desc').innerHTML=d.desc;
+  for(const k of ['a','b']){ const el=$('#lim-'+k), p=d[k]; el.min=p.min; el.max=p.max; el.step=p.step; el.value=lim.par[lim.ex][k]; }
+  limText(); }
+function limText(){
+  const e=lim.ex, d=LIM[e], v=limVals(), f=v.fw;
+  $('#lim-a-l').innerHTML=`${d.a.l} = <b>${lim.par[e].a}</b>`; $('#lim-b-l').innerHTML=`${d.b.l} = <b>${lim.par[e].b}</b>`;
+  const row=(name,sgn,cur)=>`<tr class="${cur?'cur':''}"><td>${name}</td><td>${Jtxt(sgn*f.q)}</td><td>${Jtxt(sgn*f.w)}</td><td>${Jtxt(sgn*f.dU)}</td><td class="ok">✓ 만족</td><td>${Stxt(sgn*f.dS)}</td><td>${sgn>0?'<span class="ok">자발적</span>':'<span class="ng">불가능</span>'}</td></tr>`;
+  $('#lim-table').innerHTML=`<table><tr><th>방향</th><th>q</th><th>w</th><th>ΔU</th><th>1법칙</th><th>ΔS<sub>univ</sub></th><th>2법칙</th></tr>${row('정방향',1,lim.dir>0)}${row('역방향',-1,lim.dir<0)}</table>`;
+  let L=[];
+  if(e==='heat'){ const a=lim.par.heat.a,b=lim.par.heat.b;
+    L=[`T_f = \\frac{T_A+T_B}{2} = ${nf(v.Tf,1)}\\ \\text{K},\\qquad \\Delta U = C(T_f-T_A) + C(T_f-T_B) = 0\\ \\ (\\text{두 방향 모두})`,
+       `\\Delta S_{정} = C\\ln\\frac{T_f}{T_A} + C\\ln\\frac{T_f}{T_B} = 100\\ln\\frac{${nf(v.Tf,1)}}{${a}} + 100\\ln\\frac{${nf(v.Tf,1)}}{${b}} = ${tS(f.dS)}`,
+       `\\Delta S_{역} = -\\Delta S_{정} = ${tS(-f.dS)} < 0`]; }
+  else if(e==='gas'){ L=[`q = 0,\\ w = 0\\ \\Rightarrow\\ \\Delta U = 0\\ \\ (\\text{두 방향 모두})`,
+       `\\Delta S_{정} = nR\\ln\\frac{V_2}{V_1} = (${lim.par.gas.b})(8.314)\\ln ${lim.par.gas.a} = ${tS(f.dS)}`, `\\Delta S_{역} = ${tS(-f.dS)} < 0`]; }
+  else { L=[`\\text{계 = 물: } q = 0,\\ w = +${tJ(f.w)} \\Rightarrow \\Delta U = ${tJ(f.dU)},\\quad T_2 = T_1 + \\frac{w}{mc} = ${nf(v.T2,2)}\\ \\text{K}`,
+       `\\Delta S_{정} = mc\\ln\\frac{T_2}{T_1} = (${nf(v.C,0)})\\ln\\frac{${nf(v.T2,2)}}{298.15} = ${tS(f.dS)}`,
+       `\\text{역방향: 물이 식으며 추를 들어올림 } (w<0,\\ \\Delta U<0)\\ \\Rightarrow\\ \\Delta S = ${tS(-f.dS)} < 0`]; }
+  L.push(`\\Rightarrow\\ \\text{1법칙은 두 방향을 구별하지 못하고, } \\Delta S\\text{의 부호가 방향을 결정한다}`);
+  $('#lim-tex').innerHTML=L.map(l=>tex(l)).join('');
+}
+function limFrame(dt){
+  if(lim.playing){ lim.s=Math.min(1,lim.s+dt/3); if(lim.s>=1) lim.playing=false; }
+  for(const p of lim.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.x<0){p.x=-p.x;p.vx*=-1;} if(p.x>1){p.x=2-p.x;p.vx*=-1;} if(p.y<0){p.y=-p.y;p.vy*=-1;} if(p.y>1){p.y=2-p.y;p.vy*=-1;} }
+  const {ctx,W,H}=fit($('#lim-cv')); ctx.clearRect(0,0,W,H);
+  const e=lim.ex,a=lim.par[e].a,b=lim.par[e].b,s=lim.s,d=lim.dir, v=limVals();
+  ctx.textAlign='center'; ctx.font='13px '+FONT;
+  if(e==='heat'){
+    const Tf=v.Tf, TA=d>0?a+(Tf-a)*s:Tf+(a-Tf)*s, TB=d>0?b+(Tf-b)*s:Tf+(b-Tf)*s;
+    const bw=Math.min(150,W*0.3), bh=110, y0=40, xA=W/2-bw, xB=W/2;
+    const lc=T=>`hsl(${230-230*Math.max(0,Math.min(1,(T-b)/(a-b)))},75%,50%)`;   // 두 블록 온도 범위로 색 대비 강조
+    ctx.fillStyle=lc(TA); ctx.fillRect(xA,y0,bw,bh); ctx.fillStyle=lc(TB); ctx.fillRect(xB,y0,bw,bh);
+    ctx.strokeStyle='#3d4558'; ctx.lineWidth=2; ctx.strokeRect(xA,y0,bw,bh); ctx.strokeRect(xB,y0,bw,bh);
+    ctx.fillStyle='#fff'; ctx.font='bold 17px sans-serif'; ctx.fillText(TA.toFixed(1)+' K',xA+bw/2,y0+bh/2+6); ctx.fillText(TB.toFixed(1)+' K',xB+bw/2,y0+bh/2+6);
+    ctx.fillStyle='#1c2230'; ctx.font='13px '+FONT; ctx.fillText('블록 A',xA+bw/2,y0-8); ctx.fillText('블록 B',xB+bw/2,y0-8);
+    const ya=y0+bh+34, c=d>0?'#d9480f':'#c92a2a';
+    if(d>0) arrow(ctx,xA+bw*0.3,ya,xB+bw*0.7,ya,c,4); else arrow(ctx,xB+bw*0.7,ya,xA+bw*0.3,ya,c,4);
+    ctx.fillStyle=c; ctx.font='13px '+FONT; ctx.fillText(d>0?'열 q: 뜨거운 A → 차가운 B':'열 q: 차가운 B → 뜨거운 A ?',W/2,ya+24);
+  } else if(e==='gas'){
+    const bx=W*0.12,bw=W*0.76,by=30,bh=H-100; hatch(ctx,bx-10,by-10,bw+20,bh+20); ctx.fillStyle='#fff'; ctx.fillRect(bx,by,bw,bh);
+    ctx.strokeStyle='#3d4558'; ctx.lineWidth=3; ctx.strokeRect(bx,by,bw,bh);
+    const sf=1-Math.pow(1-s,3), f=d>0?(s>0?0.5+0.5*sf:0.5):1-0.5*s;
+    if(d>0&&s===0){ ctx.strokeStyle='#c92a2a'; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(bx+bw/2,by); ctx.lineTo(bx+bw/2,by+bh); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#8a93a6'; ctx.fillText('진공',bx+bw*0.75,by+bh/2); }
+    ctx.fillStyle='#1f5fd6'; for(const p of lim.parts){ ctx.beginPath(); ctx.arc(bx+5+p.x*f*(bw-10),by+5+p.y*(bh-10),3.2,0,7); ctx.fill(); }
+    ctx.fillStyle='#1c2230'; ctx.fillText(d>0?'칸막이 제거 → 기체가 퍼짐':'기체가 저절로 왼쪽 절반에 모임 ?',W/2,by+bh+30);
+  } else {
+    const T=d>0?v.T1+(v.T2-v.T1)*s:v.T2+(v.T1-v.T2)*s;
+    if(lim.playing) lim.ang+=dt*7*d;
+    const cx0=W*0.12, cx1=W*0.55, cy0=80, cy1=H-40;
+    hatch(ctx,cx0-8,cy0-8,cx1-cx0+16,cy1-cy0+16); ctx.fillStyle=tColor(T+150,0.35); ctx.fillRect(cx0,cy0,cx1-cx0,cy1-cy0); ctx.strokeStyle='#3d4558'; ctx.lineWidth=2; ctx.strokeRect(cx0,cy0,cx1-cx0,cy1-cy0);
+    const ax=(cx0+cx1)/2; ctx.strokeStyle='#495266'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(ax,30); ctx.lineTo(ax,cy1-30); ctx.stroke();
+    for(let k=0;k<2;k++){ const yb=cy1-70+k*30, wv=Math.cos(lim.ang+k)*((cx1-cx0)/2-14); ctx.fillStyle='#6b7385'; ctx.fillRect(ax-Math.abs(wv),yb,2*Math.abs(wv),10); }
+    const px=W*0.76, pr0=18; ctx.strokeStyle='#495266'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(px,38,pr0,0,7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax,30); ctx.lineTo(px,20); ctx.stroke();
+    const wy = d>0? 70+s*(H-150) : (H-80)-s*(H-150);
+    ctx.beginPath(); ctx.moveTo(px+pr0,38); ctx.lineTo(px+pr0,wy); ctx.stroke();
+    ctx.fillStyle='#495266'; ctx.fillRect(px+pr0-22,wy,44,36); ctx.fillStyle='#fff'; ctx.font='bold 12px sans-serif'; ctx.fillText('추',px+pr0,wy+22);
+    ctx.fillStyle='#1c2230'; ctx.font='bold 14px sans-serif'; ctx.fillText(`T = ${T.toFixed(2)} K`,ax,cy0-12);
+    ctx.font='12px '+FONT; ctx.fillText(d>0?'추 낙하 → 물을 저어 데움':'물이 식으며 추를 들어올림 ?',px,H-16);
+  }
+  if(s>0.98){ ctx.font='bold 17px '+FONT; ctx.textAlign='center';
+    ctx.fillStyle=d>0?'rgba(43,138,62,0.92)':'rgba(201,42,42,0.92)';
+    ctx.fillText(d>0?'✓ 자발적 (ΔS_univ > 0)':'✗ 2법칙 위배: 일어나지 않음 (ΔS_univ < 0)',W/2,22); }
+}
+
+/* =====================================================================
+   ② 순환·카르노
+   ===================================================================== */
+const car={u:0,playing:false,cyl:null,dirty:true};
+function carModel(){
+  let Th=+$('#car-Th').value, Tc=+$('#car-Tc').value; if(Tc>Th-20){ Tc=Th-20; $('#car-Tc').value=Tc; }
+  const g=$('#car-gas').value, n=+$('#car-n').value, V1=+$('#car-V1').value, r=+$('#car-r').value, mode=$('#car-mode').value;
+  const Cvm=GAS[g].Cvm, gam=(Cvm+R)/Cvm, c=Cvm/R;
+  const V2=V1*r, V3=V2*Math.pow(Th/Tc,c), V4=V1*Math.pow(Th/Tc,c);
+  const S=[null,{V:V1,T:Th},{V:V2,T:Th},{V:V3,T:Tc},{V:V4,T:Tc}];
+  S.slice(1).forEach(x=>x.P=n*RL*x.T/x.V);
+  const segs= mode==='eng'? [[1,2,'isoT'],[2,3,'adia'],[3,4,'isoT'],[4,1,'adia']] : [[1,4,'adia'],[4,3,'isoT'],[3,2,'adia'],[2,1,'isoT']];
+  const sv=segs.map(([a,b,t])=>{ const A=S[a],B=S[b]; let q,w,dS;
+    if(t==='isoT'){ w=-n*R*A.T*Math.log(B.V/A.V); q=-w; dS=n*R*Math.log(B.V/A.V); } else { q=0; w=n*Cvm*(B.T-A.T); dS=0; }
+    return {a,b,t,A,B,q,w,dU:q+w,dS}; });
+  const Sof=(V,T)=>n*Cvm*Math.log(T/Th)+n*R*Math.log(V/V1);
+  return {Th,Tc,n,V1,r,mode,Cvm,gam,S,sv,Sof};
+}
+function carPoint(M,u){ const k=Math.min(3,Math.floor(u)), f=u-k, sg=M.sv[k];
+  const V=sg.A.V*Math.pow(sg.B.V/sg.A.V,f), T=sg.t==='isoT'?sg.A.T:sg.A.T*Math.pow(sg.A.V/V,M.gam-1);
+  return {k,f,V,T,P:M.n*RL*T/V}; }
+function carUI(){
+  car.cyl=new Cyl($('#car-cyl'));
+  ['car-mode','car-gas','car-n','car-Th','car-Tc','car-V1','car-r'].forEach(id=>{ $('#'+id).oninput=()=>{car.dirty=true;}; $('#'+id).onchange=()=>{car.dirty=true;}; });
+  $('#car-play').onclick=()=>{ car.playing=!car.playing; car.dirty=true; };
+  $('#car-u').oninput=()=>{ car.u=+$('#car-u').value; car.playing=false; car.dirty=true; };
+}
+function carFrame(dt){
+  const M=carModel();
+  if(car.playing){ car.u=(car.u+dt/2.5)%4; car.dirty=true; }
+  const pt=carPoint(M,car.u), sg=M.sv[pt.k], Vd=M.S[3].V*1.1;
+  car.cyl.step(dt,pt.T,pt.V/Vd);
+  const hot=sg.t==='isoT'&&sg.A.T===M.Th;
+  car.cyl.draw({bound:pt.V/Vd,T:pt.T,mode:sg.t==='isoT'?'iso':'adia',heat:sg.t==='isoT'&&car.playing?Math.sign(sg.q):0,
+    work:car.playing?Math.sign(sg.B.V-sg.A.V):0, weight:{type:'sand',level:pt.P/M.S[1].P},
+    bathText: sg.t==='isoT'?(hot?`고온 열저장조 T_h = ${M.Th} K`:`저온 열저장조 T_c = ${M.Tc} K`):'', bathColor: hot?'#ffd8cc':'#d6e6ff'});
+  if(!car.dirty) return; car.dirty=false;
+  $('#car-n-v').textContent=M.n.toFixed(1); $('#car-Th-v').textContent=M.Th; $('#car-Tc-v').textContent=M.Tc;
+  $('#car-V1-v').textContent=M.V1; $('#car-r-v').textContent=M.r.toFixed(1);
+  $('#car-u').value=car.u; $('#car-u-v').textContent=`단계 ${sg.a}→${sg.b} (${(pt.f*100).toFixed(0)}%)`;
+  $('#car-play').textContent=car.playing?'⏸ 일시정지':'▶ 순환 재생';
+  $('#car-stepbtn').innerHTML=M.sv.map((s,i)=>`<button class="btn ghost ${i===pt.k?'on':''}" data-k="${i}">${s.a}→${s.b}</button>`).join('');
+  $$('#car-stepbtn button').forEach(b=>b.onclick=()=>{ car.u=+b.dataset.k; car.playing=false; car.dirty=true; });
+  const segCol=s=>s.t==='adia'?'#7048e8':(s.A.T===M.Th?'#d9480f':'#1971c2');
+  // P-V 선도
+  const Vmax=M.S[3].V*1.15, Pmax=M.S[1].P*1.12, sp={xr:[0,Vmax],yr:[0,Pmax],xlabel:'V (L)',ylabel:'P (bar)',lines:[],fills:[],points:[],texts:[]};
+  const iso=T=>{ const a=[]; for(let i=1;i<=150;i++){ const V=Vmax*i/150; a.push([V,M.n*RL*T/V]); } return a; };
+  const adi=(Vr,Pr)=>{ const a=[]; for(let i=1;i<=150;i++){ const V=Vmax*i/150; a.push([V,Pr*Math.pow(Vr/V,M.gam)]); } return a; };
+  sp.lines.push({pts:iso(M.Th),color:'#f4b9a5',width:1.2,dash:[5,4]},{pts:iso(M.Tc),color:'#a9c7ee',width:1.2,dash:[5,4]},
+    {pts:adi(M.S[1].V,M.S[1].P),color:'#c8b6f2',width:1.2,dash:[2,4]},{pts:adi(M.S[2].V,M.S[2].P),color:'#c8b6f2',width:1.2,dash:[2,4]});
+  const cyc=[]; for(let i=0;i<=400;i++){ const p=carPoint(M,Math.min(3.9999,i/100)); cyc.push([p.V,p.P]); }
+  sp.fills.push({pts:cyc,color:M.mode==='eng'?'rgba(43,138,62,0.15)':'rgba(25,113,194,0.15)'});
+  M.sv.forEach((s,k)=>{ const pts=[]; for(let i=0;i<=60;i++){ const p=carPoint(M,k+Math.min(0.9999,i/60)); pts.push([p.V,p.P]); } sp.lines.push({pts,color:segCol(s),width:3,arrow:true}); });
+  [1,2,3,4].forEach(i=>sp.points.push({x:M.S[i].V,y:M.S[i].P,color:'#1c2230',label:''+i,r:4}));
+  sp.points.push({x:pt.V,y:pt.P,color:'#e03131',r:7});
+  sp.texts.push({x:Vmax*0.6,y:M.n*RL*M.Th/(Vmax*0.6)+Pmax*0.03,text:'T_h 등온선',color:'#d9480f'},{x:Vmax*0.75,y:M.n*RL*M.Tc/(Vmax*0.75)-Pmax*0.05,text:'T_c 등온선',color:'#1971c2'},
+    {x:Vmax*0.42,y:Pmax*0.92,text:'점선 보라: 단열선 = 등엔트로피선',color:'#7048e8'});
+  plot($('#car-pv'),sp);
+  // T-S 선도
+  const S2=M.Sof(M.S[2].V,M.Th), ts={xr:[-0.2*S2,1.3*S2],yr:[0,M.Th*1.15],xlabel:'S − S₁ (J/K)',ylabel:'T (K)',lines:[],fills:[],points:[],texts:[]};
+  ts.fills.push({pts:[[0,M.Tc],[S2,M.Tc],[S2,M.Th],[0,M.Th]],color:'rgba(43,138,62,0.18)'},{pts:[[0,0],[S2,0],[S2,M.Tc],[0,M.Tc]],color:'rgba(25,113,194,0.10)'});
+  M.sv.forEach((s,k)=>{ const pts=[]; for(let i=0;i<=40;i++){ const p=carPoint(M,k+Math.min(0.9999,i/40)); pts.push([M.Sof(p.V,p.T),p.T]); } ts.lines.push({pts,color:segCol(s),width:3,arrow:true}); });
+  [1,2,3,4].forEach(i=>ts.points.push({x:M.Sof(M.S[i].V,M.S[i].T),y:M.S[i].T,color:'#1c2230',label:''+i,r:4}));
+  ts.points.push({x:M.Sof(pt.V,pt.T),y:pt.T,color:'#e03131',r:7});
+  ts.texts.push({x:S2/2,y:(M.Th+M.Tc)/2,text:'면적 = |w|',color:'#2b8a3e',align:'center',bold:true},{x:S2/2,y:M.Tc/2,text:'면적 = |q_c|',color:'#1971c2',align:'center'},
+    {x:-0.18*S2,y:M.Th*1.07,text:'수직선 = 단열 가역(등엔트로피)',color:'#7048e8'});
+  plot($('#car-ts'),ts);
+  // 표
+  let tq=0,tw=0,tU=0,tS=0, sqT=0;
+  const rows=M.sv.map((s,k)=>{ tq+=s.q; tw+=s.w; tU+=s.dU; tS+=s.dS; if(s.t==='isoT') sqT+=s.q/s.A.T;
+    const nm=s.t==='isoT'?`등온 ${s.B.V>s.A.V?'팽창':'압축'} (${s.A.T} K)`:`단열 ${s.B.V>s.A.V?'팽창':'압축'}`;
+    return `<tr class="${k===pt.k?'cur':''}"><td>${s.a}→${s.b}</td><td>${nm}</td><td>${Jtxt(s.q)}</td><td>${Jtxt(s.w)}</td><td>${Jtxt(s.dU)}</td><td>${Stxt(s.dS)}</td></tr>`; }).join('');
+  $('#car-table').innerHTML=`<table><tr><th>단계</th><th>과정</th><th>q</th><th>w</th><th>ΔU</th><th>ΔS</th></tr>${rows}
+    <tr><td colspan="2"><b>순환 합계</b></td><td><b>${Jtxt(tq)}</b></td><td><b>${Jtxt(tw)}</b></td><td><b>${Jtxt(tU)}</b></td><td><b>${Stxt(tS)}</b></td></tr></table>
+    <p class="muted">∮dU = 0, ∮dS = 0 (상태함수). q와 w의 순환 합은 0이 아닙니다 (경로함수). Σ q/T = ${nf(sqT,4)} J/K → 다음 탭 ④의 엔트로피 정의로 이어집니다.</p>`;
+  // 열 흐름 그림
+  const qh=M.n*R*M.Th*Math.log(M.r), qc=M.n*R*M.Tc*Math.log(M.r), w=qh-qc;
+  carEng(M,qh,qc,w);
+  const L= M.mode==='eng'? [
+     `q_h = nRT_h\\ln\\frac{V_2}{V_1} = ${tJ(qh)},\\qquad q_c = -nRT_c\\ln\\frac{V_2}{V_1} = ${tJ(-qc)}`,
+     `w_{cycle} = -(q_h+q_c) = -nR(T_h-T_c)\\ln\\frac{V_2}{V_1} = ${tJ(-w)}`,
+     `e = \\frac{-w_{cycle}}{q_h} = ${nf(w/qh,4)}\\ ,\\qquad 1-\\frac{T_c}{T_h} = 1-\\frac{${M.Tc}}{${M.Th}} = ${nf(1-M.Tc/M.Th,4)}`,
+     `\\frac{q_h}{T_h}+\\frac{q_c}{T_c} = ${nf(qh/M.Th,3)} + ${pr(-qc/M.Tc,3)} = 0`]
+   : [`\\text{저온부에서 흡수: } q_c = nRT_c\\ln\\frac{V_2}{V_1} = ${tJ(qc)},\\quad \\text{고온부로 방출: } q_h = ${tJ(-qh)}`,
+      `w_{cycle} = nR(T_h-T_c)\\ln\\frac{V_2}{V_1} = ${tJ(w)}\\ (>0,\\ \\text{일을 공급해야 함})`,
+      `\\text{냉동기 성능계수 } COP = \\frac{q_c}{w} = \\frac{T_c}{T_h-T_c} = ${nf(M.Tc/(M.Th-M.Tc),3)}`,
+      `\\text{열펌프 } COP = \\frac{|q_h|}{w} = \\frac{T_h}{T_h-T_c} = ${nf(M.Th/(M.Th-M.Tc),3)}`];
+  $('#car-tex').innerHTML=L.map(l=>tex(l)).join('');
+}
+function carEng(M,qh,qc,w){
+  const {ctx,W,H}=fit($('#car-eng')); ctx.clearRect(0,0,W,H);
+  const bx=W*0.08, bw=W*0.5, cx=bx+bw/2, cy=H/2, r=26, eng=M.mode==='eng';
+  rbox(ctx,bx,6,bw,34,'#ffd8cc',`고온 열저장조 T_h = ${M.Th} K`);
+  rbox(ctx,bx,H-40,bw,34,'#d6e6ff',`저온 열저장조 T_c = ${M.Tc} K`);
+  ctx.fillStyle='#eef0f4'; ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fill(); ctx.strokeStyle='#3d4558'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#1c2230'; ctx.font='bold 13px '+FONT; ctx.textAlign='center'; ctx.fillText(eng?'기관':'냉동기',cx,cy+5);
+  const m=Math.max(qh,qc,w), wd=x=>2+12*x/m;
+  if(eng){ arrow(ctx,cx,40,cx,cy-r-2,'#d9480f',wd(qh)); arrow(ctx,cx,cy+r+2,cx,H-42,'#1971c2',wd(qc)); arrow(ctx,cx+r+2,cy,W*0.82,cy,'#2b8a3e',wd(w)); }
+  else { arrow(ctx,cx,H-42,cx,cy+r+2,'#1971c2',wd(qc)); arrow(ctx,cx,cy-r-2,cx,40,'#d9480f',wd(qh)); arrow(ctx,W*0.82,cy,cx+r+2,cy,'#2b8a3e',wd(w)); }
+  ctx.font='12.5px '+FONT; ctx.textAlign='left';
+  ctx.fillStyle='#d9480f'; ctx.fillText(`|q_h| = ${Math.round(qh)} J`,cx+14,(40+cy-r)/2+4);
+  ctx.fillStyle='#1971c2'; ctx.fillText(`|q_c| = ${Math.round(qc)} J`,cx+14,(cy+r+H-42)/2+4);
+  ctx.fillStyle='#2b8a3e'; ctx.fillText(`|w| = ${Math.round(w)} J`,cx+r+10,cy-10);
+  ctx.textAlign='right'; ctx.font='bold 14px '+FONT; ctx.fillStyle='#1c2230';
+  ctx.fillText(eng?`효율 e = ${(100*(1-M.Tc/M.Th)).toFixed(1)} %`:`COP = ${(M.Tc/(M.Th-M.Tc)).toFixed(2)}`,W-6,H-50);
+}
+
+/* =====================================================================
+   ③ 절대온도 (단계별 유도 + 카르노 온도계)
+   ===================================================================== */
+const ABS={ abs:{title:'열역학적(절대) 온도의 정의', done:'다음 탭 ④에서 이 결과로 엔트로피를 정의합니다.', steps:[
+  {h:'1. 카르노 정리',m:'e_{rev}(\\theta_h,\\theta_c)\\ \\text{는 작업물질에 무관하게 모두 같다}',e:'만약 어떤 가역기관 X가 다른 가역기관 Y보다 효율이 높다면, X로 Y를 냉동기로 거꾸로 돌릴 수 있습니다. 그러면 외부 일 없이 저온부에서 고온부로 열이 이동하게 되어 제2법칙(클라우지우스 서술)에 어긋납니다. 여기서 θ는 아직 정의하지 않은 "경험적 온도"입니다.'},
+  {h:'2. 열의 비는 두 온도만의 함수',m:'e = 1 + \\frac{q_c}{q_h} = 1 - \\frac{|q_c|}{|q_h|}\\quad\\Rightarrow\\quad \\frac{|q_c|}{|q_h|} = f(\\theta_h,\\theta_c)',e:'효율이 물질과 무관하므로 열의 비도 두 열저장조의 온도로만 정해집니다.'},
+  {h:'3. 기관을 직렬로 연결 (오른쪽 그림)',m:'\\frac{|q_3|}{|q_1|} = \\frac{|q_2|}{|q_1|}\\cdot\\frac{|q_3|}{|q_2|}\\;\\Rightarrow\\; f(\\theta_1,\\theta_3) = f(\\theta_1,\\theta_2)\\,f(\\theta_2,\\theta_3)',e:'기관 A(θ₁→θ₂)와 B(θ₂→θ₃)를 합치면 θ₁→θ₃ 사이의 가역기관 C가 됩니다.'},
+  {h:'4. 함수 f의 형태',q:{t:'왼쪽 변에는 θ₂가 없습니다. 이 관계를 항상 만족하는 f는?',o:['\\(f(\\theta_h,\\theta_c)=\\phi(\\theta_c)/\\phi(\\theta_h)\\)','\\(f=\\theta_h-\\theta_c\\)','\\(f=\\phi(\\theta_h)+\\phi(\\theta_c)\\)'],a:0,hint:'곱했을 때 θ₂가 약분되어 사라지려면 분수 형태여야 합니다.'},
+   m:'f(\\theta_1,\\theta_2)\\,f(\\theta_2,\\theta_3) = \\frac{\\phi(\\theta_2)}{\\phi(\\theta_1)}\\cdot\\frac{\\phi(\\theta_3)}{\\phi(\\theta_2)} = \\frac{\\phi(\\theta_3)}{\\phi(\\theta_1)} = f(\\theta_1,\\theta_3)\\ \\checkmark',e:''},
+  {h:'5. 켈빈의 정의: 열역학적 온도 T',m:'T \\equiv \\phi(\\theta)\\quad\\Rightarrow\\quad \\frac{|q_c|}{|q_h|} = \\frac{T_c}{T_h},\\qquad e_{rev} = 1 - \\frac{T_c}{T_h}',e:'어떤 물질의 성질(수은의 팽창, 기체의 압력 등)에도 의존하지 않는 온도 눈금입니다.'},
+  {h:'6. 이상기체 온도 눈금과의 비교',q:{t:'② 탭의 이상기체 카르노 순환에서 \\(|q_c|/|q_h|\\)는?',o:['\\(T_c/T_h\\)','\\((T_h-T_c)/T_h\\)','\\(V_1/V_2\\)'],a:0,hint:'\\(q_h = nRT_h\\ln(V_2/V_1)\\), \\(|q_c| = nRT_c\\ln(V_2/V_1)\\)'},
+   m:'\\frac{|q_c|}{|q_h|} = \\frac{nRT_c\\ln(V_2/V_1)}{nRT_h\\ln(V_2/V_1)} = \\frac{T_c}{T_h}',e:'이상기체 온도 눈금(PV = nRT)은 열역학적 온도와 일치합니다. 그래서 같은 기호 T와 단위 K를 씁니다.'},
+  {h:'7. 눈금 고정과 절대영도',m:'T_{\\text{물의 삼중점}} = 273.16\\ \\text{K}\\ (\\text{전통적 정의}),\\qquad k = 1.380649\\times10^{-23}\\ \\text{J K}^{-1}\\ (2019\\ \\text{SI})',e:'비의 값만 정해지므로 기준점 하나가 필요합니다. \\(T_c \\to 0\\)이면 \\(e\\to 1\\)인데, 이는 켈빈 서술에 어긋나므로 절대영도에는 도달할 수 없습니다(제3법칙과 연결).'},
+  {h:'8. 부호를 살려서 쓰면',m:'\\frac{q_c}{q_h} = -\\frac{T_c}{T_h}\\quad\\Rightarrow\\quad \\frac{q_h}{T_h} + \\frac{q_c}{T_c} = 0',e:'가역 순환에서 \\(q/T\\)의 합이 0입니다. 이것이 상태함수 엔트로피를 정의하는 출발점입니다.'}
+]}};
+function absDraw(){
+  const r=+$('#abs-ratio').value, Th=+$('#abs-Th').value; $('#abs-ratio-v').textContent=r.toFixed(3); $('#abs-Th-v').textContent=Th;
+  const Tx=273.16*r;
+  $('#abs-out').innerHTML=tex(`T_x = 273.16\\ \\text{K}\\times\\frac{|q_x|}{|q_{ref}|} = 273.16\\times ${nf(r,3)} = ${nf(Tx,2)}\\ \\text{K}\\ \\ (${nf(Tx-273.15,2)}\\ ^\\circ\\text{C})`)
+    +`<p class="muted">예: 비가 1.366이면 약 373 K(물의 끓는점), 0.2884이면 약 78.8 K(액체 질소)입니다.</p>`;
+  const pts=[]; for(let i=0;i<=100;i++){ const Tc=Th*i/100; pts.push([Tc,1-Tc/Th]); }
+  plot($('#abs-eta'),{xr:[0,Th],yr:[0,1.05],xlabel:'T_c (K)',ylabel:'카르노 효율 e',lines:[{pts,color:'#1f5fd6',width:2.5}],
+    points:[{x:298,y:1-298/Th,color:'#d9480f',label:`주위 298 K: e = ${(100*(1-298/Th)).toFixed(1)}%`},{x:0,y:1,color:'#8a93a6',hollow:true,label:'T_c→0 : e→1 (도달 불가)'}]});
+}
+
+/* =====================================================================
+   ④ 엔트로피 정의와 2법칙 (단계별 유도 + 카르노 분할 그림)
+   ===================================================================== */
+const ENT={
+ A:{title:'A. 엔트로피의 정의', done:'엔트로피 S는 상태함수입니다. ⑥ 탭에서 여러 과정의 ΔS를 계산해 보세요.', steps:[
+  {h:'1. 카르노 순환의 결과 (③ 탭)',m:'\\frac{q_h}{T_h}+\\frac{q_c}{T_c} = 0\\quad\\Rightarrow\\quad \\sum_{\\text{cycle}}\\frac{q_{rev}}{T} = 0',e:'단열 단계는 q = 0이므로 합에 기여하지 않습니다.'},
+  {h:'2. 임의의 가역 순환을 카르노 순환으로 분할 (오른쪽 그림)',m:'\\sum_i\\left(\\frac{q_{h,i}}{T_{h,i}}+\\frac{q_{c,i}}{T_{c,i}}\\right) = 0\\ \\xrightarrow{\\ N\\to\\infty\\ }\\ \\oint\\frac{\\dbar q_{rev}}{T} = 0',e:'안쪽 단열선은 이웃한 두 순환이 반대 방향으로 지나가므로 상쇄됩니다.'},
+  {h:'3. 순환 적분이 0이면?',q:{t:'어떤 양 X에 대해 모든 순환에서 \\(\\oint dX = 0\\)이면 X는?',o:['상태함수','경로함수','항상 0인 양'],a:0,hint:'∮dU = 0 이었던 것을 떠올리세요. 처음 상태로 돌아오면 값도 처음으로 돌아옵니다.'},
+   m:'\\oint\\frac{\\dbar q_{rev}}{T} = 0\\ \\Rightarrow\\ \\frac{\\dbar q_{rev}}{T}\\ \\text{는 어떤 상태함수의 완전미분}',e:''},
+  {h:'4. 엔트로피의 정의 (클라우지우스)',m:'dS \\equiv \\frac{\\dbar q_{rev}}{T},\\qquad \\Delta S = S_2 - S_1 = \\int_1^2 \\frac{\\dbar q_{rev}}{T}',e:'\\(\\dbar q_{rev}\\)는 경로함수지만 \\(1/T\\)를 곱하면 완전미분이 됩니다 (\\(1/T\\)는 적분인자). 단위는 J K⁻¹ 입니다.'},
+  {h:'5. 계산 원칙',q:{t:'비가역 과정 1→2의 ΔS는 어떻게 구할까요?',o:['같은 1→2를 잇는 가역 경로로 계산','실제 비가역 과정의 q/T로 계산','계산할 수 없다'],a:0,hint:'S는 상태함수입니다. 경로가 달라도 처음과 끝이 같으면 ΔS는 같습니다.'},
+   m:'\\Delta S_{1\\to2}(\\text{비가역}) = \\Delta S_{1\\to2}(\\text{가역 경로}) = \\int_{rev}\\frac{\\dbar q_{rev}}{T}',e:'예: 자유팽창(q = 0)이라도 ΔS = nR ln(V₂/V₁) > 0 입니다.'},
+  {h:'6. 등온 가역 과정의 예',m:'\\Delta S = \\frac{q_{rev}}{T} = nR\\ln\\frac{V_2}{V_1}\\quad(\\text{이상기체}),\\qquad \\Delta S_{trs} = \\frac{\\Delta_{trs}H}{T_{trs}}\\quad(\\text{상전이})',e:''}
+ ]},
+ B:{title:'B. 클라우지우스 부등식에서 제2법칙으로', done:'⑤ 탭에서 이 판정 기준을 예제에 적용해 보세요.', steps:[
+  {h:'1. 비가역 기관은 가역 기관보다 효율이 낮다',m:'e_{irr} < e_{rev}\\ \\Rightarrow\\ 1+\\frac{q_c}{q_h} < 1-\\frac{T_c}{T_h}',e:'마찰, 유한한 온도차의 열전달 등으로 일부 일이 손실됩니다.'},
+  {h:'2. 정리하면',m:'\\frac{q_h}{T_h}+\\frac{q_c}{T_c} < 0\\ \\xrightarrow{\\text{일반화}}\\ \\oint\\frac{\\dbar q}{T} \\le 0\\quad(\\text{클라우지우스 부등식})',e:'등호는 가역 순환일 때만 성립합니다.'},
+  {h:'3. 비가역 경로 + 가역 경로로 만든 순환',m:'\\int_1^2\\frac{\\dbar q_{irr}}{T} + \\int_2^1\\frac{\\dbar q_{rev}}{T} < 0\\ \\Rightarrow\\ \\int_1^2\\frac{\\dbar q_{irr}}{T} < S_2 - S_1',e:'1→2는 실제(비가역) 경로, 2→1은 가역 경로입니다. 가역 경로의 적분이 \\(S_1 - S_2\\) 입니다.'},
+  {h:'4. 클라우지우스 부등식의 미분형',m:'dS \\ge \\frac{\\dbar q}{T}\\qquad(=\\ \\text{가역},\\ >\\ \\text{비가역})',e:''},
+  {h:'5. 고립계에 적용',q:{t:'고립계에서 \\(\\dbar q\\)는?',o:['\\(0\\)','\\(T\\,dS\\)','\\(-P\\,dV\\)'],a:0,hint:'고립계는 주위와 열도 일도 물질도 주고받지 않습니다.'},m:'\\dbar q = 0\\ \\Rightarrow\\ dS_{isolated} \\ge 0,\\qquad \\Delta S_{isolated} \\ge 0',e:'고립계의 엔트로피는 결코 감소하지 않습니다.'},
+  {h:'6. 우주 = 계 + 주위 (전체는 고립계)',m:'\\Delta S_{univ} = \\Delta S_{sys} + \\Delta S_{surr} \\ \\ge\\ 0',e:'\\(\\Delta S_{univ}>0\\): 자발적(비가역), \\(=0\\): 가역(평형), \\(<0\\): 불가능. 이것이 <b>열역학 제2법칙</b>입니다.'},
+  {h:'7. 주위의 엔트로피 변화',m:'\\Delta S_{surr} = \\frac{q_{surr}}{T_{surr}} = -\\frac{q_{sys}}{T_{surr}}',e:'주위는 매우 큰 열저장조여서 열을 주고받아도 온도가 변하지 않고, 항상 가역적으로 열을 받는다고 봅니다.'}
+ ]},
+ C:{title:'C. 제2법칙의 여러 표현 (모두 동등)', done:'세 표현은 서로를 증명할 수 있는 동등한 서술입니다.', steps:[
+  {h:'1. 켈빈-플랑크 서술',m:'\\text{단일 열저장조에서 열 } q \\text{를 받아 모두 일로: }\\ \\Delta S_{univ} = 0_{(\\text{기관, 순환})} - \\frac{q}{T} < 0',e:'열을 완전히 일로 바꾸는 순환기관(제2종 영구기관)은 존재할 수 없습니다.'},
+  {h:'2. 클라우지우스 서술',m:'\\text{일 없이 } T_c \\to T_h\\ \\text{로 열 } q:\\ \\ \\Delta S_{univ} = -\\frac{q}{T_c} + \\frac{q}{T_h} < 0\\quad(T_h>T_c)',e:'열은 저절로 차가운 물체에서 뜨거운 물체로 흐르지 않습니다.'},
+  {h:'3. 엔트로피 서술',m:'\\Delta S_{isolated} \\ge 0',e:'고립계(또는 우주)의 엔트로피는 감소하지 않습니다.'},
+  {h:'4. 1법칙과 2법칙',m:'\\text{1법칙: 우주의 에너지는 일정}\\qquad \\text{2법칙: 우주의 엔트로피는 증가}',e:'클라우지우스(1865)의 요약입니다.'}
+ ]}
+};
+function entDraw(){
+  const N=+$('#ent-N').value; $('#ent-N-v').textContent=N;
+  const g=3, ex=1/(g-1), M=1200, pts=[];   // 그림을 알아보기 쉽도록 단열선 기울기를 과장 (γ = 3)
+  for(let i=0;i<=M;i++){ const t=2*Math.PI*i/M, V=10+5*Math.cos(t), P=6+3*Math.sin(t); pts.push({V,P,K:P*Math.pow(V,g),A:P*V}); }
+  const Ks=pts.map(p=>p.K), Kmin=Math.min(...Ks), Kmax=Math.max(...Ks);
+  const Vof=(K,A)=>Math.pow(K/A,ex);
+  const cross=K=>{ const r=[]; for(let i=0;i<M;i++){ const a=pts[i],b=pts[i+1]; if((a.K-K)*(b.K-K)<0){ const f=(K-a.K)/(b.K-a.K); r.push(a.A+(b.A-a.A)*f); } } return r; };
+  const fills=[], lines=[];
+  for(let i=0;i<N;i++){ const K0=Kmin+(Kmax-Kmin)*i/N, K1=Kmin+(Kmax-Kmin)*(i+1)/N, c=cross((K0+K1)/2); if(c.length<2) continue;
+    const Ah=Math.max(...c), Al=Math.min(...c), poly=[];
+    for(let j=0;j<=16;j++){ const K=K0+(K1-K0)*j/16, V=Vof(K,Ah); poly.push([V,Ah/V]); }
+    for(let j=1;j<=16;j++){ const A=Ah+(Al-Ah)*j/16, V=Vof(K1,A); poly.push([V,A/V]); }
+    for(let j=1;j<=16;j++){ const K=K1+(K0-K1)*j/16, V=Vof(K,Al); poly.push([V,Al/V]); }
+    for(let j=1;j<16;j++){ const A=Al+(Ah-Al)*j/16, V=Vof(K0,A); poly.push([V,A/V]); }
+    fills.push({pts:poly,color:i%2?'rgba(31,95,214,0.16)':'rgba(217,72,15,0.14)'}); lines.push({pts:[...poly,poly[0]],color:'#6b7385',width:1}); }
+  lines.push({pts:pts.map(p=>[p.V,p.P]),color:'#1c2230',width:3});
+  plot($('#ent-cv'),{xr:[3,17.5],yr:[1.5,10.5],xlabel:'V (임의 단위)',ylabel:'P (임의 단위)',fills,lines,
+    texts:[{x:3.3,y:10,text:'각 조각: 등온선 2개 + 단열선 2개 (단열선 기울기는 과장해서 그림, γ = 3)',color:'#5b6475'}]});
+  $('#ent-sum').innerHTML=tex(`\\sum_{i=1}^{${N}}\\left(\\frac{q_{h,i}}{T_{h,i}}+\\frac{q_{c,i}}{T_{c,i}}\\right) = 0\\quad\\xrightarrow{N\\to\\infty}\\quad \\oint \\frac{\\dbar q_{rev}}{T}=0`);
+}
+
+/* =====================================================================
+   ⑤ 자발성 판정
+   ===================================================================== */
+const SPX={
+ heat2:{name:'두 열저장조 사이의 열 이동',desc:'큰 열저장조 A와 B 사이에서 q = 1000 J의 열이 이동합니다 (A와 B 전체는 고립계).',
+   a:{l:'T_A (K)',min:250,max:600,step:5,def:500}, b:{l:'T_B (K)',min:250,max:600,step:5,def:300}, rev:true},
+ isorev:{name:'등온 가역 팽창 (1 mol 이상기체)',desc:'기체(계)는 온도 T의 열저장조(주위)와 접촉하여 P_ext = P를 유지하며 팽창합니다.',
+   a:{l:'V₂/V₁',min:0.3,max:4,step:0.05,def:2}, b:{l:'T (K)',min:250,max:600,step:5,def:300}, rev:true},
+ isoirr:{name:'등온 비가역 팽창·압축 (P_ext = P₂)',desc:'외부압력을 최종압력 P₂로 갑자기 바꾸어 한 번에 팽창(V₂/V₁>1) 또는 압축(<1)합니다. 1 mol 이상기체.',
+   a:{l:'V₂/V₁',min:0.3,max:4,step:0.05,def:2}, b:{l:'T (K)',min:250,max:600,step:5,def:300}, rev:false},
+ free:{name:'고립계: 진공으로의 자유팽창',desc:'단열 용기 안에서 칸막이를 제거합니다. q = 0, w = 0, ΔU = 0.',
+   a:{l:'V₂/V₁',min:1.2,max:4,step:0.1,def:2}, b:{l:'n (mol)',min:0.5,max:3,step:0.1,def:1}, rev:true},
+ freeze:{name:'물 1 mol의 응고 (과냉각 포함)',desc:'온도 T의 주위 안에서 물이 얼음이 됩니다. Δ_fus H(273.15 K) = 6.01 kJ/mol, C_P,m(l) = 75.3, C_P,m(s) = 37.7 J/(mol·K).',
+   a:{l:'주위 온도 (°C)',min:-25,max:25,step:1,def:-10}, b:null, rev:true},
+ kelvin:{name:'열을 모두 일로 바꾸는 기관 (단일 열저장조)',desc:'하나의 열저장조에서 열 q를 받아 순환하면서 모두 일로 바꾸는 가상의 기관입니다 (켈빈 서술).',
+   a:{l:'q (J)',min:100,max:5000,step:100,def:1000}, b:{l:'T (K)',min:250,max:600,step:5,def:300}, rev:true}
+};
+const sp={key:'heat2',dir:1,par:{}};
+for(const k in SPX) sp.par[k]={a:SPX[k].a.def,b:SPX[k].b?SPX[k].b.def:0};
+function spCalc(){
+  const k=sp.key,a=sp.par[k].a,b=sp.par[k].b,d=sp.dir; let r;
+  if(k==='heat2'){ const q=1000, from=d>0?'A':'B', TA=a,TB=b, sA=d>0?-q/TA:q/TA, sB=d>0?q/TB:-q/TB;
+    r={rows:[['ΔS_A',sA],['ΔS_B',sB]], tex:[`\\text{열 } q = 1000\\ \\text{J}:\\ ${from==='A'?'A\\to B':'B\\to A'}`,
+      `\\Delta S_A = \\frac{q_A}{T_A} = \\frac{${d>0?-q:q}}{${TA}} = ${tS(sA,3)},\\qquad \\Delta S_B = \\frac{q_B}{T_B} = \\frac{${d>0?q:-q}}{${TB}} = ${tS(sB,3)}`]};
+    r.note= (d>0?TA>TB:TB>TA)?'뜨거운 쪽 → 차가운 쪽: 자발적':(TA===TB?'온도가 같으면 가역(평형)':'차가운 쪽 → 뜨거운 쪽: 일 없이는 불가능 (클라우지우스 서술)'); }
+  else if(k==='isorev'){ const rr=d>0?a:1/a, ss=R*Math.log(rr), q=R*b*Math.log(rr);
+    r={rows:[['ΔS_sys',ss],['ΔS_surr',-q/b]], tex:[`\\Delta S_{sys} = nR\\ln\\frac{V_2}{V_1} = (8.314)\\ln ${nf(rr,3)} = ${tS(ss,3)}`,
+      `q_{sys} = nRT\\ln\\frac{V_2}{V_1} = ${tJ(q)},\\qquad \\Delta S_{surr} = -\\frac{q_{sys}}{T} = ${tS(-q/b,3)}`]}; r.note='가역 과정은 계와 주위의 엔트로피 변화가 정확히 상쇄됩니다.'; }
+  else if(k==='isoirr'){ const ss=R*Math.log(a), q=R*b*(1-1/a);
+    r={rows:[['ΔS_sys',ss],['ΔS_surr',-q/b]], tex:[`\\Delta S_{sys} = nR\\ln\\frac{V_2}{V_1} = ${tS(ss,3)}\\quad(\\text{가역 등온 경로로 계산, 상태함수})`,
+      `P_{ext} = P_2 = \\frac{RT}{V_2}:\\ \\ w = -P_2(V_2-V_1) = -RT\\left(1-\\frac{V_1}{V_2}\\right) = ${tJ(-q)},\\quad q = -w = ${tJ(q)}`,
+      `\\Delta S_{surr} = -\\frac{q}{T} = -R\\left(1-\\frac{V_1}{V_2}\\right) = ${tS(-q/b,3)}`,
+      `\\Delta S_{univ} = R\\left[\\ln x - 1 + \\frac1x\\right] > 0\\ \\ (x = V_2/V_1 \\ne 1)`]};
+    r.note='팽창이든 압축이든 유한한 압력차로 일어나는 과정은 언제나 ΔS_univ > 0 입니다.'; }
+  else if(k==='free'){ const ss=d*b*R*Math.log(a);
+    r={rows:[['ΔS_sys',ss],['ΔS_surr',0]], tex:[`q = 0,\\ w = 0,\\ \\Delta U = 0,\\ \\Delta T = 0`,
+      `\\Delta S_{sys} = nR\\ln\\frac{V_2}{V_1}\\ \\ (\\text{가역 등온 경로로 계산}) = ${d>0?'':'-'}(${b})(8.314)\\ln ${a} = ${tS(ss,3)}`,`\\Delta S_{surr} = 0\\ \\ (\\text{고립계})`]};
+    r.note=d>0?'자유팽창: 고립계의 엔트로피 증가.':'역방향(저절로 압축)은 고립계의 엔트로피를 감소시키므로 불가능.'; }
+  else if(k==='freeze'){ const T=273.15+a, Tm=273.15, Cl=75.3, Cs=37.7, Hf=6010;
+    let ss=Cl*Math.log(Tm/T)-Hf/Tm+Cs*Math.log(T/Tm), dH=-Hf+(Cs-Cl)*(T-Tm); if(d<0){ ss=-ss; dH=-dH; }
+    const su=-dH/T;
+    r={rows:[['ΔS_sys',ss],['ΔS_surr',su]], tex:[
+      `${d>0?'\\text{응고}':'\\text{융해}'}\\ \\text{at } T = ${nf(T,2)}\\ \\text{K}:\\ \\text{가역 경로 } (T\\to 273.15 \\to \\text{상전이} \\to T)`,
+      `\\Delta S_{sys}^{응고} = C_{P}(l)\\ln\\frac{273.15}{T} - \\frac{\\Delta_{fus}H}{273.15} + C_P(s)\\ln\\frac{T}{273.15} = ${tS(d>0?ss:-ss,3)}`,
+      `\\Delta H^{응고}(T) = -\\Delta_{fus}H + [C_P(s)-C_P(l)](T-273.15) = ${tJ(d>0?dH:-dH)}`,
+      `\\Delta S_{surr} = -\\frac{\\Delta H_{sys}}{T} = ${tS(su,3)}`]};
+    r.note=Math.abs(a)<0.5?'0 °C: 물과 얼음이 평형 (ΔS_univ = 0).':(a<0? (d>0?'0 °C 아래: 과냉각된 물은 저절로 언다.':'0 °C 아래에서 얼음이 녹는 것은 불가능.') : (d>0?'0 °C 위: 물이 저절로 얼지 않는다.':'0 °C 위: 얼음이 저절로 녹는다.'))+' 계의 엔트로피가 감소해도(응고) 주위의 증가가 더 크면 자발적입니다.'; }
+  else { const q=a,T=b;
+    r= d>0? {rows:[['ΔS_기관',0],['ΔS_저장조',-q/T]], tex:[`\\Delta S_{기관} = 0\\ (\\text{순환})`,`\\Delta S_{저장조} = -\\frac{q}{T} = -\\frac{${q}}{${T}} = ${tS(-q/T,3)}`,`\\text{일 } w = -q\\ \\text{(엔트로피를 운반하지 않음)}`]}
+          : {rows:[['ΔS_기관',0],['ΔS_저장조',q/T]], tex:[`\\text{역방향: 일 } ${q}\\ \\text{J 가 마찰로 열이 되어 저장조로}`,`\\Delta S_{저장조} = +\\frac{q}{T} = ${tS(q/T,3)}`]};
+    r.note=d>0?'열을 100% 일로 바꾸는 순환은 불가능 → 저온부로 열을 버려야 한다 (② 카르노 순환).':'일 → 열(마찰)은 언제나 자발적.'; }
+  r.univ=r.rows[0][1]+r.rows[1][1];
+  return r;
+}
+function spUI(){
+  $('#sp-list').innerHTML=Object.entries(SPX).map(([k,v])=>`<button data-k="${k}">${v.name}</button>`).join('');
+  $$('#sp-list button').forEach(b=>b.onclick=()=>{ sp.key=b.dataset.k; sp.dir=1; spSet(); });
+  $('#sp-a').oninput=()=>{ sp.par[sp.key].a=+$('#sp-a').value; spDraw(); };
+  $('#sp-b').oninput=()=>{ sp.par[sp.key].b=+$('#sp-b').value; spDraw(); };
+  $('#sp-dir').onclick=()=>{ if(SPX[sp.key].rev){ sp.dir*=-1; spDraw(); } };
+  spSet();
+}
+function spSet(){ const d=SPX[sp.key];
+  $$('#sp-list button').forEach(b=>b.classList.toggle('on',b.dataset.k===sp.key));
+  for(const k of ['a','b']){ const p=d[k]; if(!p){ $('#sp-b-wrap').style.display='none'; continue; } if(k==='b') $('#sp-b-wrap').style.display='block';
+    const el=$('#sp-'+k); el.min=p.min; el.max=p.max; el.step=p.step; el.value=sp.par[sp.key][k]; }
+  $('#sp-dir').disabled=!d.rev; $('#sp-dir').style.opacity=d.rev?1:0.4;
+  $('#sp-title').textContent=d.name; $('#sp-desc').innerHTML=d.desc; spDraw(); }
+function spDraw(){
+  const k=sp.key, d=SPX[k], a=sp.par[k].a, b=sp.par[k].b, r=spCalc(), dir=sp.dir;
+  $('#sp-a-l').innerHTML=`${d.a.l} = <b>${a}</b>`+(k==='freeze'?` (${(273.15+a).toFixed(2)} K)`:''); if(d.b) $('#sp-b-l').innerHTML=`${d.b.l} = <b>${b}</b>`;
+  $('#sp-dir-note').innerHTML=d.rev?`현재: <b>${dir>0?'정방향':'역방향'}</b>`:'이 예제는 V₂/V₁ &lt; 1로 압축을 볼 수 있습니다.';
+  const sc=Math.max(...r.rows.map(x=>Math.abs(x[1])),Math.abs(r.univ),0.01);
+  sBars($('#sp-bars'),[[r.rows[0][0],r.rows[0][1],'var(--s)'],[r.rows[1][0],r.rows[1][1],'var(--surr)'],['ΔS_univ',r.univ,'var(--univ)']],false,sc);
+  $('#sp-verdict').innerHTML=verdict(r.univ,sc)+`<p class="muted">${r.note}</p>`;
+  $('#sp-tex').innerHTML=[...r.tex,`\\Delta S_{univ} = ${nf(r.rows[0][1],3)} + ${pr(r.rows[1][1],3)} = ${tS(r.univ,3)}`].map(l=>tex(l)).join('');
+  // 그림
+  const {ctx,W,H}=fit($('#sp-cv')); ctx.clearRect(0,0,W,H); ctx.textAlign='center';
+  const cx=W/2;
+  if(k==='heat2'){ const bw=Math.min(170,W*0.3);
+    rbox(ctx,cx-bw-50,60,bw,100,tColor(a,0.55),'열저장조 A',`T_A = ${a} K`); rbox(ctx,cx+50,60,bw,100,tColor(b,0.55),'열저장조 B',`T_B = ${b} K`);
+    if(dir>0) arrow(ctx,cx-46,110,cx+46,110,'#d9480f',5); else arrow(ctx,cx+46,110,cx-46,110,'#d9480f',5);
+    ctx.fillStyle='#d9480f'; ctx.font='bold 13px '+FONT; ctx.fillText('q = 1000 J',cx,96);
+  } else if(k==='isorev'||k==='isoirr'){
+    const bw=150,bh=120,x0=cx-bw/2,y0=40, rr=(k==='isorev'&&dir<0)?1/a:a;
+    rbox(ctx,x0-60,y0+bh,bw+120,34,tColor(b,0.3),`열저장조 (주위) T = ${b} K`);
+    ctx.strokeStyle='#3d4558'; ctx.lineWidth=3; ctx.strokeRect(x0,y0,bw,bh);
+    ctx.fillStyle=tColor(b); for(let i=0;i<40;i++){ ctx.beginPath(); ctx.arc(x0+8+((i*37)%(bw-16)),y0+8+((i*53)%(bh-16)),3,0,7); ctx.fill(); }
+    const q=R*b*(k==='isorev'?Math.log(rr):(1-1/a)), c=q>0?'#d9480f':'#1971c2';
+    if(Math.abs(q)>1){ if(q>0) arrow(ctx,x0+bw+30,y0+bh+30,x0+bw+30,y0+bh-30,c,4); else arrow(ctx,x0+bw+30,y0+bh-30,x0+bw+30,y0+bh+30,c,4); }
+    ctx.fillStyle=c; ctx.font='bold 13px '+FONT; ctx.textAlign='left'; ctx.fillText(`q = ${Math.round(q)} J`,x0+bw+40,y0+bh);
+    ctx.fillStyle='#1c2230'; ctx.textAlign='center'; ctx.fillText(k==='isorev'?'P_ext = P (가역, 모래알)':`P_ext = P₂ (한 번에), V₂/V₁ = ${a}`,cx,y0-12);
+    ctx.fillText('계: 기체',cx,y0+bh/2);
+  } else if(k==='free'){ const bw=Math.min(360,W*0.7), bh=130, x0=cx-bw/2, y0=40;
+    hatch(ctx,x0-10,y0-10,bw+20,bh+20); ctx.fillStyle='#fff'; ctx.fillRect(x0,y0,bw,bh); ctx.strokeStyle='#3d4558'; ctx.lineWidth=3; ctx.strokeRect(x0,y0,bw,bh);
+    const xp=x0+bw/a; ctx.strokeStyle='#c92a2a'; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(xp,y0); ctx.lineTo(xp,y0+bh); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#1f5fd6'; const fw=dir>0?bw:(xp-x0); for(let i=0;i<60;i++){ ctx.beginPath(); ctx.arc(x0+6+((i*41)%(fw-12)),y0+6+((i*29)%(bh-12)),3,0,7); ctx.fill(); }
+    ctx.fillStyle='#1c2230'; ctx.font='13px '+FONT; ctx.fillText(dir>0?'최종 상태: 전체 부피 V₂에 고르게 분포':'최종 상태(?): 처음 부피 V₁에 저절로 모임',cx,y0+bh+38);
+    ctx.fillStyle='#a5701a'; ctx.fillText('단열·고정벽: 고립계',cx,y0-16);
+  } else if(k==='freeze'){ const T=273.15+a, bw=120,bh=120,x0=cx-bw/2,y0=40;
+    rbox(ctx,x0-90,y0-20,bw+180,bh+60,tColor(T+100,0.18),'',''); ctx.fillStyle='#1c2230'; ctx.font='12px '+FONT; ctx.fillText(`주위 T = ${T.toFixed(2)} K`,cx,y0-4);
+    ctx.fillStyle=dir>0?'#cfe8ff':'#9cc9ff'; ctx.fillRect(x0,y0+10,bw,bh-10); ctx.strokeStyle='#3d4558'; ctx.lineWidth=2; ctx.strokeRect(x0,y0+10,bw,bh-10);
+    ctx.fillStyle='#1c2230'; ctx.font='bold 13px '+FONT; ctx.fillText(dir>0?'물 → 얼음':'얼음 → 물',cx,y0+bh/2+14);
+    const c=dir>0?'#1971c2':'#d9480f'; if(dir>0) arrow(ctx,x0+bw+8,y0+70,x0+bw+70,y0+70,c,4); else arrow(ctx,x0+bw+70,y0+70,x0+bw+8,y0+70,c,4);
+    ctx.fillStyle=c; ctx.font='12px '+FONT; ctx.fillText(dir>0?'열 방출':'열 흡수',x0+bw+40,y0+60);
+  } else { const ry=20, ex=cx, ey=H/2+20;
+    rbox(ctx,cx-130,ry,260,38,tColor(b,0.4),`열저장조 T = ${b} K`);
+    ctx.fillStyle='#eef0f4'; ctx.beginPath(); ctx.arc(ex,ey,28,0,7); ctx.fill(); ctx.strokeStyle='#3d4558'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#1c2230'; ctx.font='bold 13px '+FONT; ctx.fillText(dir>0?'기관':'마찰',ex,ey+5);
+    if(dir>0){ arrow(ctx,ex,ry+40,ex,ey-30,'#d9480f',4); arrow(ctx,ex+30,ey,ex+130,ey,'#2b8a3e',4); }
+    else { arrow(ctx,ex,ey-30,ex,ry+40,'#d9480f',4); arrow(ctx,ex+130,ey,ex+30,ey,'#2b8a3e',4); }
+    ctx.font='12.5px '+FONT; ctx.fillStyle='#d9480f'; ctx.textAlign='left'; ctx.fillText(`q = ${a} J`,ex+8,(ry+40+ey-30)/2); ctx.fillStyle='#2b8a3e'; ctx.fillText(`|w| = ${a} J`,ex+50,ey-10);
+    if(dir>0){ ctx.fillStyle='#c92a2a'; ctx.textAlign='center'; ctx.font='bold 13px '+FONT; ctx.fillText('저온 열저장조 없음 → ✗',ex,H-14); }
+  }
+}
+
+/* =====================================================================
+   ⑥ ΔS 계산 실험실
+   ===================================================================== */
+const CP={
+  iso_V:{name:'등온 가역 (V 변화)',par:{l:'V₂/V₁',min:0.25,max:4,step:0.05,def:2,u:''},desc:'열저장조와 접촉한 채 모래알을 조금씩 덜어(더해) P_ext = P를 유지합니다. ΔS = q_rev/T.'},
+  iso_P:{name:'등온 가역 (P 변화)',par:{l:'P₂/P₁',min:0.25,max:4,step:0.05,def:0.5,u:''},desc:'압력 비로 주어진 등온 가역 과정입니다. 이상기체에서 V₂/V₁ = P₁/P₂.'},
+  iso_irr:{name:'등온 비가역 (P_ext 일정)',par:{l:'P<sub>ext</sub> (bar)',min:0.2,max:10,step:0.1,def:1,u:' bar'},desc:'일정 외부압력에 대해 한 번에 팽창(압축)합니다. ΔS_sys는 가역 등온 경로로, ΔS_surr는 실제 열로 계산합니다.'},
+  isochoric:{name:'등적 가열·냉각',par:{l:'T₂ (K)',min:100,max:1000,step:5,def:500,u:' K'},surr:true,desc:'피스톤을 고정하고 가열(냉각)합니다. dS = nC_V,m dT/T.'},
+  isobaric:{name:'등압 가열·냉각',par:{l:'T₂ (K)',min:100,max:1000,step:5,def:500,u:' K'},surr:true,desc:'일정한 추를 올린 피스톤에서 가열(냉각)합니다. dS = nC_P,m dT/T.'},
+  adia_rev:{name:'단열 가역 (등엔트로피)',par:{l:'V₂/V₁',min:0.25,max:4,step:0.05,def:2,u:''},desc:'q_rev = 0 이므로 ΔS = 0. T–S 선도에서 수직선(등엔트로피선)을 따라 움직입니다.'},
+  adia_irr:{name:'단열 비가역 (P_ext 일정)',par:{l:'P<sub>ext</sub> (bar)',min:0.2,max:10,step:0.1,def:1,u:' bar'},desc:'q = 0 이지만 비가역이므로 ΔS > 0. 가역 경로(등적 + 등온)로 계산합니다.'},
+  free:{name:'자유 팽창',par:{l:'V₂/V₁',min:1.1,max:4,step:0.05,def:2,u:''},desc:'진공으로 팽창: q = w = 0, ΔT = 0. ΔS는 가역 등온 경로로 계산합니다.'},
+  TP:{name:'T, P 동시 변화 (2단계)',par:{l:'T₂ (K)',min:100,max:1000,step:5,def:500,u:' K'},par2:{l:'P₂ (bar)',min:0.2,max:10,step:0.1,def:5,u:' bar'},path:true,desc:'상태 1 → 2를 두 개의 가역 단계로 나누어 계산합니다. 경로 A, B, C 모두 같은 ΔS를 줍니다.'},
+  water:{name:'물 가열 (상변화 포함)',par:{l:'시작 온도 (K, 얼음)',min:200,max:272,step:1,def:250,u:' K'},par2:{l:'최종 온도 (K, 수증기)',min:374,max:500,step:1,def:400,u:' K'},surr:true,water:true,
+    desc:'1 bar에서 얼음 → 물 → 수증기. C_P,m: 얼음 37.7, 물 75.3, 수증기 33.6 J/(mol·K); Δ_fus H = 6.01 kJ/mol (273.15 K), Δ_vap H = 40.66 kJ/mol (373.15 K).'}
+};
+const WAT={Cs:37.7,Cl:75.3,Cg:33.6,Hf:6010,Hv:40660,Tm:273.15,Tb:373.15};
+const calc={key:'iso_V',s:0,playing:false,params:{},params2:{},cyl:null,P:null,dirty:true,shown:false};
+for(const k in CP){ calc.params[k]=CP[k].par.def; if(CP[k].par2) calc.params2[k]=CP[k].par2.def; }
+
+function gasProcess(key,o){
+  const n=o.n, Cvm=GAS[o.gas].Cvm, Cpm=Cvm+R, g=Cpm/Cvm, T1=o.T1, P1=o.P1, V1=n*RL*T1/P1;
+  const st=(T,V)=>({T,V,P:n*RL*T/V});
+  const segQ=(sg,T,V)=>{ const a=sg.a; let q,w;
+    switch(sg.type){ case 'isoT': w=-n*R*a.T*Math.log(V/a.V); q=-w; break; case 'isoP': w=-n*R*(T-a.T); q=n*Cpm*(T-a.T); break;
+      case 'isoV': w=0; q=n*Cvm*(T-a.T); break; case 'adia': q=0; w=n*Cvm*(T-a.T); break; default: q=0; w=0; }
+    return {q,w,dS:n*Cvm*Math.log(T/a.T)+n*R*Math.log(V/a.V)}; };
+  const mk=(type,a,b,ex)=>{ const sg={type,a,b}; if(type==='irr'){ sg.q=ex.q; sg.w=ex.w; sg.dS=n*Cvm*Math.log(b.T/a.T)+n*R*Math.log(b.V/a.V); } else Object.assign(sg,segQ(sg,b.T,b.V)); return sg; };
+  const pointAt=(sg,f)=>{ const a=sg.a,b=sg.b; let V,T;
+    switch(sg.type){ case 'isoT': V=a.V*Math.pow(b.V/a.V,f); T=a.T; break; case 'isoP': T=a.T+(b.T-a.T)*f; V=a.V*T/a.T; break;
+      case 'isoV': T=a.T+(b.T-a.T)*f; V=a.V; break; case 'adia': V=a.V*Math.pow(b.V/a.V,f); T=a.T*Math.pow(a.V/V,g-1); break;
+      default: V=a.V+(b.V-a.V)*f; T=a.T+(b.T-a.T)*f; }
+    return {V,T}; };
+  const S1=st(T1,V1); let segs=[], rev=true, Pext=null;
+  switch(key){
+    case 'iso_V': segs=[mk('isoT',S1,st(T1,V1*o.p))]; break;
+    case 'iso_P': segs=[mk('isoT',S1,st(T1,V1/o.p))]; break;
+    case 'iso_irr':{ Pext=o.p; const V2=n*RL*T1/Pext, w=-Pext*(V2-V1)*LB; segs=[mk('irr',S1,st(T1,V2),{q:-w,w})]; rev=false; break; }
+    case 'isochoric': segs=[mk('isoV',S1,st(o.p,V1))]; break;
+    case 'isobaric': segs=[mk('isoP',S1,st(o.p,n*RL*o.p/P1))]; break;
+    case 'adia_rev':{ const V2=V1*o.p; segs=[mk('adia',S1,st(T1*Math.pow(1/o.p,g-1),V2))]; break; }
+    case 'adia_irr':{ Pext=o.p; const T2=(Cvm*T1+Pext*V1*LB/n)/Cpm, V2=n*RL*T2/Pext, w=-Pext*(V2-V1)*LB; segs=[mk('irr',S1,st(T2,V2),{q:0,w})]; rev=false; break; }
+    case 'free': Pext=0; segs=[mk('irr',S1,st(T1,V1*o.p),{q:0,w:0})]; rev=false; break;
+    case 'TP':{ const T2=o.p, P2=o.p2;
+      if(o.path==='A'){ const M=st(T1,n*RL*T1/P2); segs=[mk('isoT',S1,M),mk('isoP',M,st(T2,n*RL*T2/P2))]; }
+      else if(o.path==='B'){ const M=st(T2,n*RL*T2/P1); segs=[mk('isoP',S1,M),mk('isoT',M,st(T2,n*RL*T2/P2))]; }
+      else { const M=st(T2,V1); segs=[mk('isoV',S1,M),mk('isoT',M,st(T2,n*RL*T2/P2))]; } break; }
+  }
+  const N=segs.length;
+  const at=s=>{ const u=s*N, k=Math.min(N-1,Math.floor(u)), f=Math.min(1,u-k); let q=0,w=0,dS=0;
+    for(let i=0;i<k;i++){ q+=segs[i].q; w+=segs[i].w; dS+=segs[i].dS; }
+    const sg=segs[k], p=pointAt(sg,f);
+    if(sg.type==='irr'){ q+=sg.q*f; w+=sg.w*f; dS+=n*Cvm*Math.log(p.T/sg.a.T)+n*R*Math.log(p.V/sg.a.V); }
+    else { const r=segQ(sg,p.T,p.V); q+=r.q; w+=r.w; dS+=r.dS; }
+    return {k,f,T:p.T,V:p.V,P:n*RL*p.T/p.V,q,w,dS,dU:n*Cvm*(p.T-T1),dH:n*Cpm*(p.T-T1)}; };
+  const fin=at(1), last=segs[N-1].b;
+  return {key,rev,Pext,segs,pointAt,at,fin,n,Cvm,Cpm,g,T1,P1,V1,T2:last.T,V2:last.V,P2:last.P,o,
+    Pmax:Math.max(P1,...segs.map(s=>s.b.P)), Sof:(T,V)=>n*Cvm*Math.log(T/T1)+n*R*Math.log(V/V1)};
+}
+function waterProcess(o){
+  const n=o.n, Ts=o.p, Te=o.p2, W=WAT;
+  const segs=[{type:'heat',Ta:Ts,Tb:W.Tm,Cp:W.Cs,name:'얼음 가열'},{type:'trs',T:W.Tm,H:W.Hf,name:'융해'},{type:'heat',Ta:W.Tm,Tb:W.Tb,Cp:W.Cl,name:'물 가열'},
+              {type:'trs',T:W.Tb,H:W.Hv,name:'증발'},{type:'heat',Ta:W.Tb,Tb:Te,Cp:W.Cg,name:'수증기 가열'}];
+  segs.forEach(sg=>{ if(sg.type==='heat'){ sg.q=n*sg.Cp*(sg.Tb-sg.Ta); sg.dS=n*sg.Cp*Math.log(sg.Tb/sg.Ta); } else { sg.q=n*sg.H; sg.dS=n*sg.H/sg.T; } });
+  const at=s=>{ const u=s*5, k=Math.min(4,Math.floor(u)), f=Math.min(1,u-k); let q=0,dS=0; for(let i=0;i<k;i++){ q+=segs[i].q; dS+=segs[i].dS; }
+    const sg=segs[k]; let T; if(sg.type==='heat'){ T=sg.Ta+(sg.Tb-sg.Ta)*f; q+=n*sg.Cp*(T-sg.Ta); dS+=n*sg.Cp*Math.log(T/sg.Ta); } else { T=sg.T; q+=sg.q*f; dS+=sg.dS*f; }
+    return {k,f,T,q,dS}; };
+  return {key:'water',water:true,rev:true,segs,at,fin:at(1),n,T1:Ts,T2:Te,o};
+}
+function surrAt(P,st){
+  if(P.water) return P.o.surr==='res'? -st.q/P.T2 : -st.dS;
+  if(!P.rev) return P.key==='iso_irr'? -st.q/P.T1 : 0;
+  if(CP[P.key].surr && P.o.surr==='res') return -st.q/P.T2;
+  return -st.dS;
+}
+function calcUI(){
+  $('#cl-list').innerHTML=Object.entries(CP).map(([k,v])=>`<button data-k="${k}">${v.name}</button>`).join('');
+  $$('#cl-list button').forEach(b=>b.onclick=()=>{ calc.key=b.dataset.k; calcSetPar(); calcReset(); });
+  ['cl-gas','cl-n','cl-T1','cl-P1','cl-surr','cl-path'].forEach(id=>{ $('#'+id).oninput=calcReset; $('#'+id).onchange=calcReset; });
+  $('#cl-par').oninput=()=>{ calc.params[calc.key]=+$('#cl-par').value; calcReset(); };
+  $('#cl-par2').oninput=()=>{ calc.params2[calc.key]=+$('#cl-par2').value; calcReset(); };
+  $('#cl-play').onclick=()=>{ if(calc.s>=1) calc.s=0; calc.playing=!calc.playing; calc.dirty=true; };
+  $('#cl-reset').onclick=calcReset;
+  $('#cl-s').oninput=()=>{ calc.s=+$('#cl-s').value; calc.playing=false; calc.dirty=true; };
+  $('#cl-hide').onchange=()=>{ calc.shown=false; clearChecks(); calc.dirty=true; };
+  $('#ck-go').onclick=calcCheck; $('#ck-show').onclick=()=>{ calc.shown=true; calc.dirty=true; };
+  $('#cl-rand').onclick=calcRandom;
+  calc.cyl=new Cyl($('#cl-cyl')); calcSetPar(); calcReset();
+}
+function setRange(el,p,v){ el.min=p.min; el.max=p.max; el.step=p.step; el.value=v; }
+function calcSetPar(){ const d=CP[calc.key];
+  setRange($('#cl-par'),d.par,calc.params[calc.key]);
+  $('#cl-par2-wrap').style.display=d.par2?'block':'none'; if(d.par2) setRange($('#cl-par2'),d.par2,calc.params2[calc.key]);
+  $('#cl-path-wrap').style.display=d.path?'block':'none'; $('#cl-surr-wrap').style.display=d.surr?'block':'none';
+  $('#cl-gasbox').style.display=d.water?'none':'block'; $('#cl-tpbox').style.display=d.water?'none':'block';
+  $$('#cl-list button').forEach(b=>b.classList.toggle('on',b.dataset.k===calc.key)); }
+function clearChecks(){ ['sys','surr','univ'].forEach(k=>{ $('#ck-'+k).value=''; $('#fb-'+k).innerHTML=''; }); }
+function calcReset(){
+  calc.s=0; calc.playing=false; calc.shown=false; clearChecks();
+  const d=CP[calc.key], o={gas:$('#cl-gas').value,n:+$('#cl-n').value,T1:+$('#cl-T1').value,P1:+$('#cl-P1').value,p:calc.params[calc.key],p2:calc.params2[calc.key],path:$('#cl-path').value,surr:$('#cl-surr').value};
+  $('#cl-n-v').textContent=o.n.toFixed(1); $('#cl-T1-v').textContent=o.T1; $('#cl-P1-v').textContent=o.P1.toFixed(1);
+  $('#cl-par-l').innerHTML=`${d.par.l} = <b>${(+o.p).toFixed(2)}${d.par.u}</b>`; if(d.par2) $('#cl-par2-l').innerHTML=`${d.par2.l} = <b>${(+o.p2).toFixed(2)}${d.par2.u}</b>`;
+  calc.P = d.water? waterProcess(o) : gasProcess(calc.key,o);
+  if(!d.water){ const P=calc.P; calc.Vd=Math.max(P.V1,...P.segs.map(s=>s.b.V))*1.12; calc.cyl.reset(P.V1/calc.Vd); }
+  $('#cl-title').textContent=d.name; $('#cl-desc').innerHTML=d.desc;
+  $('#cl-cap1').textContent=d.water?'계 (물 n mol)':'실린더·피스톤'; $('#cl-cap2').innerHTML=d.water?'가열 곡선: T 대 가한 열 q':'P–V 선도 (청록 점선: 등엔트로피선)';
+  calc.dirty=true;
+}
+function calcRandom(){
+  const d=CP[calc.key], rnd=(p)=>{ const k=Math.round((p.max-p.min)/p.step); return +(p.min+p.step*Math.floor(Math.random()*(k+1))).toFixed(4); };
+  $('#cl-n').value=rnd({min:0.5,max:3,step:0.1}); $('#cl-T1').value=rnd({min:250,max:500,step:5}); $('#cl-P1').value=rnd({min:1,max:5,step:0.1});
+  calc.params[calc.key]=rnd(d.par); if(d.par2) calc.params2[calc.key]=rnd(d.par2);
+  if(d.surr) $('#cl-surr').value=Math.random()<0.5?'rev':'res'; if(d.path) $('#cl-path').value=['A','B','C'][Math.floor(Math.random()*3)];
+  $('#cl-hide').checked=true; calcSetPar(); calcReset();
+}
+function calcCheck(){
+  const P=calc.P, sys=P.fin.dS, su=surrAt(P,P.fin), ans={sys,surr:su,univ:sys+su}; let ok=0;
+  for(const k of ['sys','surr','univ']){ const v=parseFloat($('#ck-'+k).value), el=$('#fb-'+k);
+    if(isNaN(v)){ el.innerHTML='<span class="muted">미입력</span>'; continue; }
+    const good=Math.abs(v-ans[k])<=Math.max(0.02*Math.abs(ans[k]),0.05);
+    if(good){ el.innerHTML='<span class="ok">정답 ✓</span>'; ok++; }
+    else el.innerHTML=(Math.abs(-v-ans[k])<=Math.max(0.02*Math.abs(ans[k]),0.05))?'<span class="ng">부호 확인!</span>':'<span class="ng">다시 ✗</span>'; }
+  if(ok===3){ calc.shown=true; calc.dirty=true; }
+}
+function calcFrame(dt){
+  const P=calc.P; if(!P) return;
+  if(calc.playing){ calc.s=Math.min(1,calc.s+dt/(P.water?6:3.5)); if(calc.s>=1) calc.playing=false; calc.dirty=true; }
+  const s=calc.s, st=P.at(s), hide=$('#cl-hide').checked, reveal=!hide||calc.shown;
+  if(P.water) waterDraw(P,st); else calcCylDraw(P,st,dt,reveal);
+  if(!calc.dirty) return; calc.dirty=false;
+  $('#cl-s').value=s; $('#cl-s-v').textContent=(s*100).toFixed(0)+' %'; $('#cl-play').textContent=calc.playing?'⏸ 일시정지':'▶ 진행';
+  if(P.water) waterPlots(P,st); else { calcPV(P,s); calcTS(P,s); }
+  const su=surrAt(P,st), fsu=surrAt(P,P.fin), sc=Math.max(0.05,Math.abs(P.fin.dS),Math.abs(fsu),Math.abs(P.fin.dS+fsu));
+  sBars($('#cl-bars'),[['ΔS_sys',st.dS,'var(--s)'],['ΔS_surr',su,'var(--surr)'],['ΔS_univ',st.dS+su,'var(--univ)']],!reveal,sc);
+  $('#cl-verdict').innerHTML= reveal&&s>=1? verdict(P.fin.dS+fsu,sc):'';
+  $('#cl-energy').innerHTML= !reveal?'': P.water? `가한 열 q = ${Jtxt(st.q)} (= ΔH, 등압)` :
+    `q = ${Jtxt(st.q)}, w = ${Jtxt(st.w)}, ΔU = ${Jtxt(st.dU)}, ΔH = ${Jtxt(st.dH)}`;
+  if(P.water){ $('#cl-states').innerHTML=`<table><tr><th>단계</th><th>q (kJ)</th><th>ΔS (J/K)</th></tr>${P.segs.map((g,i)=>`<tr class="${i===st.k?'cur':''}"><td>${g.name}</td><td>${reveal?(g.q/1000).toFixed(2):'?'}</td><td>${reveal?g.dS.toFixed(2):'?'}</td></tr>`).join('')}</table>`; }
+  else { const r2=v=>reveal||s===0?v:'?', rows=[[`상태 1`,P.P1,P.V1,P.T1]];
+    if(P.segs.length>1){ const m=P.segs[0].b; rows.push(['중간 M',m.P,m.V,m.T]); } rows.push(['상태 2',P.P2,P.V2,P.T2]);
+    $('#cl-states').innerHTML=`<table><tr><th></th><th>P (bar)</th><th>V (L)</th><th>T (K)</th></tr>${rows.map((x,i)=>`<tr><td>${x[0]}</td><td>${i?r2(nf(x[1],3)):nf(x[1],3)}</td><td>${i?r2(nf(x[2],3)):nf(x[2],3)}</td><td>${i?r2(nf(x[3],1)):nf(x[3],1)}</td></tr>`).join('')}</table>`; }
+  $('#cl-check').style.display=hide?'block':'none';
+  $('#cl-steps').innerHTML= reveal? calcTeX(P).map(l=>tex(l)).join('') : '<p class="muted">직접 계산한 뒤 채점하거나 \'풀이 보기\'를 누르세요.</p>';
+}
+function calcCylDraw(P,st,dt,reveal){
+  const sg=P.segs[st.k], key=P.key, moving=calc.playing&&calc.s<1;
+  let bound=st.V/calc.Vd, wall=null, partition=null;
+  if(key==='free'){ wall=P.V2/calc.Vd; bound=calc.s>0?wall:P.V1/calc.Vd; partition=calc.s>0?null:P.V1/calc.Vd; }
+  calc.cyl.step(dt,st.T,bound);
+  let mode= sg.type==='isoT'?'iso':(sg.type==='isoP'||sg.type==='isoV')?'heat':'adia'; if(key==='iso_irr') mode='iso';
+  const heat= mode==='adia'?0:(moving?Math.sign(Math.round(sg.q)):0);
+  const work= (moving&&sg.type!=='isoV'&&key!=='free')?Math.sign(sg.b.V-sg.a.V):0;
+  let weight={type:'none'};
+  if(sg.type==='isoT'||sg.type==='adia') weight={type:'sand',level:st.P/P.Pmax};
+  if(sg.type==='isoP') weight={type:'block',text:`P = ${sg.a.P.toFixed(2)} bar`};
+  if(sg.type==='isoV') weight={type:'pin'};
+  if(key==='iso_irr'||key==='adia_irr') weight={type:'block',text:`P_ext = ${P.Pext.toFixed(2)} bar`};
+  const res=CP[key].surr&&P.o.surr==='res';
+  calc.cyl.draw({bound,T:st.T,mode,heat,work,weight,wall,partition,showT:reveal||calc.s===0,
+    bathText: mode==='iso'?`열저장조 T = ${sg.a.T.toFixed(0)} K`:(res?`열저장조 T₂ = ${P.T2} K`:(sg.b.T>sg.a.T?'가열기 (T를 따라감)':'냉각기 (T를 따라감)'))});
+}
+function calcPV(P,s){
+  const {n,g,V1,P1,T1}=P, allV=[V1,...P.segs.map(x=>x.b.V)], allP=[P1,...P.segs.map(x=>x.b.P),P.Pext||0];
+  const Vmax=Math.max(...allV)*1.3, Pmax=Math.max(...allP)*1.25;
+  const sp={xr:[0,Vmax],yr:[0,Pmax],xlabel:'V (L)',ylabel:'P (bar)',lines:[],fills:[],points:[],texts:[]};
+  const curve=f=>{ const a=[]; for(let i=1;i<=150;i++){ const V=Vmax*i/150; a.push([V,f(V)]); } return a; };
+  sp.lines.push({pts:curve(V=>n*RL*T1/V),color:'#b8c0cf',width:1.2,dash:[5,4]});
+  sp.lines.push({pts:curve(V=>P1*Math.pow(V1/V,g)),color:'#0c8599',width:1.5,dash:[3,4]});
+  sp.texts.push({x:V1*1.04,y:Math.min(Pmax*0.95,P1*1.06),text:'S = S₁',color:'#0c8599',bold:true});
+  if(Math.abs(P.fin.dS)>0.01){ sp.lines.push({pts:curve(V=>P.P2*Math.pow(P.V2/V,g)),color:'#66c2cf',width:1.5,dash:[3,4]});
+    sp.texts.push({x:P.V2*1.04,y:Math.min(Pmax*0.95,P.P2*1.1),text:'S = S₂',color:'#3aa6b5',bold:true}); }
+  if(Math.abs(P.T2-T1)>0.5) sp.lines.push({pts:curve(V=>n*RL*P.T2/V),color:'#d3c4f5',width:1.2,dash:[5,4]});
+  const u=s*P.segs.length;
+  P.segs.forEach((sg,i)=>{ const fmax=Math.max(0,Math.min(1,u-i)); if(fmax<=0) return;
+    if(sg.type==='irr'){
+      if(P.key==='free'){ sp.lines.push({pts:[[sg.a.V,sg.a.P],[sg.a.V+(sg.b.V-sg.a.V)*fmax,sg.a.P+(sg.b.P-sg.a.P)*fmax]],color:'#8a93a6',width:2,dash:[2,5]}); sp.texts.push({x:Vmax*0.35,y:Pmax*0.9,text:'P_ext = 0 → w = 0',color:'#c92a2a',bold:true}); }
+      else { const Vs=sg.a.V+(sg.b.V-sg.a.V)*fmax; sp.fills.push({pts:[[sg.a.V,0],[sg.a.V,P.Pext],[Vs,P.Pext],[Vs,0]],color:'rgba(43,138,62,0.15)'});
+        sp.lines.push({pts:[[sg.a.V,P.Pext],[Vs,P.Pext]],color:'#2b8a3e',width:3,arrow:true}); sp.lines.push({pts:[[sg.a.V,sg.a.P],[sg.b.V,sg.b.P]],color:'#b0b6c3',width:1.5,dash:[3,5]});
+        sp.texts.push({x:Math.min(sg.a.V,sg.b.V),y:P.Pext+Pmax*0.035,text:`P_ext = ${P.Pext.toFixed(2)} bar (비가역)`,color:'#2b8a3e'}); }
+    } else { const pts=[]; for(let j=0;j<=60;j++){ const p=P.pointAt(sg,fmax*j/60); pts.push([p.V,n*RL*p.T/p.V]); }
+      sp.lines.push({pts,color:['#1f5fd6','#d9480f'][i%2],width:3,arrow:true}); }
+  });
+  sp.points.push({x:V1,y:P1,color:'#1c2230',label:'1'});
+  if(P.segs.length>1){ const m=P.segs[0].b; sp.points.push({x:m.V,y:m.P,color:'#8a93a6',label:'M',r:4}); }
+  sp.points.push({x:P.V2,y:P.P2,color:'#1c2230',label:'2',hollow:s<1});
+  plot($('#cl-pv'),sp);
+}
+function calcTS(P,s){
+  const {n,Cvm,Cpm,T1,V1}=P, Sof=P.Sof;
+  const states=[{T:T1,V:V1},...P.segs.map(x=>x.b)], Sv=states.map(x=>Sof(x.T,x.V)), Tv=states.map(x=>x.T);
+  let Tlo=Math.min(...Tv), Thi=Math.max(...Tv); if(Thi-Tlo<40){ Tlo-=40; Thi+=40; } const pT=(Thi-Tlo)*0.25;
+  let Slo=Math.min(0,...Sv), Shi=Math.max(0,...Sv); if(Shi-Slo<2){ Slo-=2; Shi+=2; } const pS=(Shi-Slo)*0.25;
+  const yr=[Math.max(0,Tlo-pT),Thi+pT], xr=[Slo-pS,Shi+pS];
+  const sp={xr,yr,xlabel:'S − S₁ (J/K)',ylabel:'T (K)',lines:[],points:[],texts:[],fills:[]};
+  const ref=(C)=>{ const a=[]; for(let i=0;i<=80;i++){ const T=yr[0]+(yr[1]-yr[0])*i/80; if(T>0) a.push([C*Math.log(T/T1),T]); } return a; };
+  sp.lines.push({pts:[[0,yr[0]],[0,yr[1]]],color:'#0c8599',width:1.5,dash:[3,4]},{pts:[[xr[0],T1],[xr[1],T1]],color:'#b8c0cf',width:1.2,dash:[5,4]},
+    {pts:ref(n*Cpm),color:'#f2b8a0',width:1.2},{pts:ref(n*Cvm),color:'#a9c7ee',width:1.2});
+  sp.texts.push({x:xr[0]+(xr[1]-xr[0])*0.02,y:yr[1]-(yr[1]-yr[0])*0.05,text:'청록: 등엔트로피 | 주황: 등압 P₁ | 파랑: 등적 V₁',color:'#5b6475'});
+  const u=s*P.segs.length;
+  P.segs.forEach((sg,i)=>{ const fmax=Math.max(0,Math.min(1,u-i)); if(fmax<=0) return;
+    if(sg.type==='irr'){ const a=[Sof(sg.a.T,sg.a.V),sg.a.T], b=[Sof(sg.b.T,sg.b.V),sg.b.T];
+      sp.lines.push({pts:[a,[a[0]+(b[0]-a[0])*fmax,a[1]+(b[1]-a[1])*fmax]],color:'#8a93a6',width:2,dash:[2,5]});
+      if(fmax>=1){ const eq= P.key==='adia_irr'? [a,[n*Cvm*Math.log(sg.b.T/T1),sg.b.T],b] : [a,b];
+        sp.lines.push({pts:eq,color:'#2b8a3e',width:2.5,dash:[6,3],arrow:true});
+        sp.texts.push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+(yr[1]-yr[0])*0.07,text:'초록: ΔS 계산용 가역 경로',color:'#2b8a3e',align:'center',bold:true}); }
+    } else { const pts=[]; for(let j=0;j<=50;j++){ const p=P.pointAt(sg,fmax*j/50); pts.push([Sof(p.T,p.V),p.T]); } sp.lines.push({pts,color:['#1f5fd6','#d9480f'][i%2],width:3,arrow:true}); }
+  });
+  sp.points.push({x:0,y:T1,color:'#1c2230',label:'1'});
+  if(P.segs.length>1) sp.points.push({x:Sv[1],y:Tv[1],color:'#8a93a6',label:'M',r:4});
+  sp.points.push({x:Sv[Sv.length-1],y:Tv[Tv.length-1],color:'#1c2230',label:'2',hollow:s<1});
+  plot($('#cl-ts'),sp);
+}
+function waterDraw(P,st){
+  const {ctx,W,H}=fit($('#cl-cyl')); ctx.clearRect(0,0,W,H);
+  const bw=Math.min(150,W*0.6), x0=(W-bw)/2, y0=60, bh=H-130, k=st.k, f=st.f;
+  ctx.fillStyle=calc.playing?'#ffe1d6':'#eef0f4'; ctx.fillRect(x0-25,y0+bh+4,bw+50,28); ctx.fillStyle='#1c2230'; ctx.font='12px '+FONT; ctx.textAlign='center'; ctx.fillText('가열기 (1 bar)',W/2,y0+bh+23);
+  if(calc.playing) for(const fx of [0.3,0.7]) arrow(ctx,x0+bw*fx,y0+bh+2,x0+bw*fx,y0+bh-24,'#d9480f');
+  ctx.strokeStyle='#3d4558'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y0+bh); ctx.lineTo(x0+bw,y0+bh); ctx.lineTo(x0+bw,y0); ctx.stroke();
+  const ice=(frac)=>{ ctx.fillStyle='#d8f0ff'; ctx.strokeStyle='#7fb8e0'; ctx.lineWidth=1; const n=Math.round(12*frac); for(let i=0;i<n;i++){ const cx=x0+14+(i%4)*(bw-28)/3.3, cy=y0+bh-30-Math.floor(i/4)*30; ctx.fillRect(cx,cy,24,24); ctx.strokeRect(cx,cy,24,24);} };
+  const water=(lev)=>{ ctx.fillStyle='rgba(51,154,240,0.45)'; ctx.fillRect(x0+2,y0+bh-lev*bh*0.55,bw-4,lev*bh*0.55); };
+  if(k===0) ice(1); else if(k===1){ water(f); ice(1-f); } else if(k===2) water(1);
+  else if(k===3){ water(1-f); ctx.fillStyle='rgba(134,142,150,0.6)'; for(let i=0;i<Math.round(40*f);i++){ ctx.beginPath(); ctx.arc(x0+8+((i*37)%(bw-16)),y0+8+((i*23)%(bh*0.4)),3,0,7); ctx.fill(); } }
+  else { ctx.fillStyle=tColor(st.T,0.8); for(let i=0;i<50;i++){ ctx.beginPath(); ctx.arc(x0+8+((i*37)%(bw-16)),y0+8+((i*61)%(bh-16)),3,0,7); ctx.fill(); } }
+  ctx.fillStyle='#1c2230'; ctx.font='bold 14px sans-serif'; ctx.fillText(`T = ${st.T.toFixed(1)} K`,W/2,y0-30);
+  ctx.font='13px '+FONT; ctx.fillText(P.segs[k].name,W/2,y0-12);
+}
+function waterPlots(P,st){
+  const n=P.n, curve=[], tsc=[]; let q=0,S=0; curve.push([0,P.T1]); tsc.push([0,P.T1]);
+  P.segs.forEach(sg=>{ if(sg.type==='heat'){ for(let j=1;j<=20;j++){ const T=sg.Ta+(sg.Tb-sg.Ta)*j/20; curve.push([(q+n*sg.Cp*(T-sg.Ta))/1000,T]); tsc.push([S+n*sg.Cp*Math.log(T/sg.Ta),T]); } q+=sg.q; S+=sg.dS; }
+    else { q+=sg.q; S+=sg.dS; curve.push([q/1000,sg.T]); tsc.push([S,sg.T]); } });
+  const yr=[P.T1-20,P.T2+30];
+  plot($('#cl-pv'),{xr:[0,q/1000*1.05],yr,xlabel:'가한 열 q (kJ)',ylabel:'T (K)',lines:[{pts:curve,color:'#1f5fd6',width:2.5}],points:[{x:st.q/1000,y:st.T,color:'#e03131',r:7}],
+    texts:[{x:q/1000*0.02,y:WAT.Tm+6,text:'융해 (평탄)',color:'#5b6475'},{x:q/1000*0.3,y:WAT.Tb+6,text:'증발 (평탄: 열을 가해도 T 일정)',color:'#5b6475'}]});
+  plot($('#cl-ts'),{xr:[0,S*1.05],yr,xlabel:'S − S₁ (J/K)',ylabel:'T (K)',lines:[{pts:tsc,color:'#0c8599',width:2.5}],points:[{x:st.dS,y:st.T,color:'#e03131',r:7}],
+    texts:[{x:S*0.3,y:WAT.Tb+8,text:'ΔS_vap = ΔH/T_b (가장 큼)',color:'#0c8599',bold:true},{x:S*0.02,y:WAT.Tm+8,text:'ΔS_fus = ΔH/T_m',color:'#0c8599'}]});
+}
+function calcTeX(P){
+  const L=[], fin=P.fin, su=surrAt(P,fin), un=fin.dS+su;
+  if(P.water){ const n=P.n, sg=P.segs;
+    L.push(`n = ${nf(n,2)}\\ \\text{mol},\\ T_1 = ${P.T1}\\ \\text{K (얼음)} \\to T_2 = ${P.T2}\\ \\text{K (수증기)},\\ P = 1\\ \\text{bar}`,
+      `\\Delta S_1 = nC_{P,m}(s)\\ln\\frac{273.15}{T_1} = (${nf(n,2)})(37.7)\\ln\\frac{273.15}{${P.T1}} = ${tS(sg[0].dS)}`,
+      `\\Delta S_2 = \\frac{n\\Delta_{fus}H}{T_m} = \\frac{(${nf(n,2)})(6010)}{273.15} = ${tS(sg[1].dS)}`,
+      `\\Delta S_3 = nC_{P,m}(l)\\ln\\frac{373.15}{273.15} = (${nf(n,2)})(75.3)\\ln\\frac{373.15}{273.15} = ${tS(sg[2].dS)}`,
+      `\\Delta S_4 = \\frac{n\\Delta_{vap}H}{T_b} = \\frac{(${nf(n,2)})(40660)}{373.15} = ${tS(sg[3].dS)}`,
+      `\\Delta S_5 = nC_{P,m}(g)\\ln\\frac{T_2}{373.15} = (${nf(n,2)})(33.6)\\ln\\frac{${P.T2}}{373.15} = ${tS(sg[4].dS)}`,
+      `\\Delta S_{sys} = \\sum\\Delta S_i = ${tS(fin.dS)},\\qquad q = \\sum q_i = ${nf(fin.q/1000,2)}\\ \\text{kJ}`);
+    L.push(P.o.surr==='res'? `\\Delta S_{surr} = -\\frac{q}{T_2} = -\\frac{${nf(fin.q,0)}}{${P.T2}} = ${tS(su)}\\quad(\\text{단일 열저장조})` : `\\Delta S_{surr} = -\\Delta S_{sys} = ${tS(su)}\\quad(\\text{가역 가열})`);
+  } else {
+    const {n,Cvm,Cpm,T1,P1,V1,T2,V2,P2}=P;
+    L.push(`n=${nf(n,2)}\\ \\text{mol},\\ T_1=${nf(T1,1)}\\ \\text{K},\\ P_1=${nf(P1,2)}\\ \\text{bar},\\ V_1=${nf(V1,3)}\\ \\text{L},\\ C_{V,m}=${nf(Cvm,2)},\\ C_{P,m}=${nf(Cpm,2)}`);
+    const resSurr=()=>`\\Delta S_{surr} = -\\frac{q}{T_2} = -\\frac{${nf(fin.q,0)}}{${nf(T2,1)}} = ${tS(su)}\\quad(T_2\\ \\text{인 단일 열저장조})`;
+    switch(P.key){
+      case 'iso_V': case 'iso_P':
+        L.push(P.key==='iso_V'? `\\Delta S = \\frac{q_{rev}}{T} = nR\\ln\\frac{V_2}{V_1} = (${nf(n,2)})(8.314)\\ln\\frac{${nf(V2,3)}}{${nf(V1,3)}} = ${tS(fin.dS)}`
+          : `\\Delta S = nR\\ln\\frac{V_2}{V_1} = -nR\\ln\\frac{P_2}{P_1} = -(${nf(n,2)})(8.314)\\ln\\frac{${nf(P2,3)}}{${nf(P1,2)}} = ${tS(fin.dS)}`,
+          `q_{rev} = -w = nRT\\ln\\frac{V_2}{V_1} = ${tJ(fin.q)},\\qquad \\Delta S_{surr} = -\\frac{q_{rev}}{T} = ${tS(su)}`); break;
+      case 'iso_irr':
+        L.push(`V_2 = \\frac{nRT}{P_{ext}} = ${nf(V2,3)}\\ \\text{L},\\qquad \\Delta S_{sys} = nR\\ln\\frac{V_2}{V_1} = ${tS(fin.dS)}\\ \\ (\\text{가역 등온 경로})`,
+          `q = -w = P_{ext}(V_2-V_1)\\times100 = ${tJ(fin.q)}`, `\\Delta S_{surr} = -\\frac{q}{T} = ${tS(su)}`,
+          `\\text{클라우지우스 부등식: } \\Delta S_{sys} = ${nf(fin.dS,2)} > \\frac{q}{T} = ${nf(fin.q/T1,2)}`); break;
+      case 'isochoric':
+        L.push(`\\dbar q_{rev} = nC_{V,m}\\,dT \\Rightarrow \\Delta S = \\int_{T_1}^{T_2}\\frac{nC_{V,m}}{T}dT = nC_{V,m}\\ln\\frac{T_2}{T_1} = (${nf(n,2)})(${nf(Cvm,2)})\\ln\\frac{${nf(T2,1)}}{${nf(T1,1)}} = ${tS(fin.dS)}`,
+          `q = nC_{V,m}\\Delta T = ${tJ(fin.q)}`, P.o.surr==='res'?resSurr():`\\Delta S_{surr} = -\\Delta S_{sys} = ${tS(su)}\\ \\ (\\text{가역})`); break;
+      case 'isobaric':
+        L.push(`\\dbar q_{rev} = nC_{P,m}\\,dT \\Rightarrow \\Delta S = nC_{P,m}\\ln\\frac{T_2}{T_1} = (${nf(n,2)})(${nf(Cpm,2)})\\ln\\frac{${nf(T2,1)}}{${nf(T1,1)}} = ${tS(fin.dS)}`,
+          `q = nC_{P,m}\\Delta T = ${tJ(fin.q)}`, P.o.surr==='res'?resSurr():`\\Delta S_{surr} = -\\Delta S_{sys} = ${tS(su)}\\ \\ (\\text{가역})`); break;
+      case 'adia_rev':{ const a=n*Cvm*Math.log(T2/T1), b=n*R*Math.log(V2/V1);
+        L.push(`q_{rev} = 0 \\Rightarrow \\Delta S = 0\\quad(\\text{등엔트로피 과정})`, `T_2 = T_1\\left(\\frac{V_1}{V_2}\\right)^{R/C_{V,m}} = ${nf(T2,1)}\\ \\text{K}`,
+          `\\text{확인: } nC_{V,m}\\ln\\frac{T_2}{T_1} + nR\\ln\\frac{V_2}{V_1} = ${pr(a,3)} + ${pr(b,3)} = ${nf(a+b,3)}`, `\\Delta S_{surr} = 0`); break; }
+      case 'adia_irr':{ const a=n*Cvm*Math.log(T2/T1), b=n*R*Math.log(V2/V1);
+        L.push(`q = 0:\\ nC_{V,m}(T_2-T_1) = -P_{ext}(V_2-V_1) \\Rightarrow T_2 = \\frac{C_{V,m}T_1+P_{ext}V_1/n}{C_{P,m}} = ${nf(T2,1)}\\ \\text{K},\\ V_2 = ${nf(V2,3)}\\ \\text{L}`,
+          `\\text{가역 경로 (등적 } T_1\\to T_2 \\text{, 그 다음 등온 } V_1\\to V_2):`,
+          `\\Delta S_{sys} = nC_{V,m}\\ln\\frac{T_2}{T_1} + nR\\ln\\frac{V_2}{V_1} = ${pr(a,3)} + ${pr(b,3)} = ${tS(fin.dS)}`,
+          `\\Delta S_{surr} = 0\\ \\ (q = 0)\\qquad \\text{단열이어도 비가역이면 } \\Delta S > 0`); break; }
+      case 'free':
+        L.push(`q = 0,\\ w = 0 \\Rightarrow \\Delta U = 0 \\Rightarrow T_2 = T_1`, `\\Delta S_{sys} = nR\\ln\\frac{V_2}{V_1} = (${nf(n,2)})(8.314)\\ln ${nf(V2/V1,2)} = ${tS(fin.dS)}\\ \\ (\\text{가역 등온 경로})`,
+          `\\Delta S_{surr} = 0\\ \\ (\\text{고립계})`); break;
+      case 'TP':{ const s1=P.segs[0], s2=P.segs[1], M=s1.b, nm={isoT:'등온',isoP:'등압',isoV:'등적'};
+        const f=sg=>sg.type==='isoT'? `nR\\ln\\frac{V_b}{V_a} = -nR\\ln\\frac{P_b}{P_a}` : sg.type==='isoP'? `nC_{P,m}\\ln\\frac{T_b}{T_a}` : `nC_{V,m}\\ln\\frac{T_b}{T_a}`;
+        L.push(`\\text{목표: } (T_1,P_1)=(${nf(T1,1)}, ${nf(P1,2)}) \\to (T_2,P_2)=(${nf(T2,1)}, ${nf(P2,2)}),\\ \\text{중간 M}: T=${nf(M.T,1)},\\ P=${nf(M.P,3)}`,
+          `\\text{단계 1 (${nm[s1.type]}): } \\Delta S_1 = ${f(s1)} = ${tS(s1.dS)}`, `\\text{단계 2 (${nm[s2.type]}): } \\Delta S_2 = ${f(s2)} = ${tS(s2.dS)}`,
+          `\\Delta S_{sys} = \\Delta S_1+\\Delta S_2 = ${tS(fin.dS)}`,
+          `\\text{일반식: } \\Delta S = nC_{P,m}\\ln\\frac{T_2}{T_1} - nR\\ln\\frac{P_2}{P_1} = ${nf(n*Cpm*Math.log(T2/T1),3)} + ${pr(-n*R*Math.log(P2/P1),3)} = ${nf(n*Cpm*Math.log(T2/T1)-n*R*Math.log(P2/P1),2)}`,
+          `\\text{또는 } \\Delta S = nC_{V,m}\\ln\\frac{T_2}{T_1} + nR\\ln\\frac{V_2}{V_1}\\ \\ (\\text{경로 C와 같음, 어느 경로든 같은 값})`,
+          `\\Delta S_{surr} = -\\Delta S_{sys} = ${tS(su)}\\ \\ (\\text{가역 경로로 수행한 경우})`); break; }
+    }
+  }
+  L.push(`\\textbf{결과: } \\Delta S_{sys} = ${tS(fin.dS)},\\ \\ \\Delta S_{surr} = ${tS(su)}`, `\\Delta S_{univ} = \\Delta S_{sys}+\\Delta S_{surr} = ${tS(un)}`);
+  return L;
+}
+
+/* =====================================================================
+   ⑦ 혼합 엔트로피
+   ===================================================================== */
+const mx={parts:[],open:false,t:0};
+function mixReset(){
+  const nA=+$('#mx-nA').value, nB=+$('#mx-nB').value, xA=nA/(nA+nB), N=160; mx.open=false; mx.parts=[]; mx.xp=xA;
+  const NA=Math.round(N*xA);
+  for(let i=0;i<N;i++){ const A=i<NA, a=Math.random()*6.283; mx.parts.push({A, x:A?Math.random()*xA:xA+Math.random()*(1-xA), y:Math.random(), vx:Math.cos(a)*0.22, vy:Math.sin(a)*0.22}); }
+  mixText();
+}
+function mixFrame(dt){
+  const {ctx,W,H}=fit($('#mx-cv')); ctx.clearRect(0,0,W,H);
+  const bx=20,by=20,bw=W-40,bh=H-60, same=$('#mx-same').checked, xp=mx.xp;
+  for(const p of mx.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt*(bw/bh);
+    let lo=0,hi=1; if(!mx.open){ if(p.A) hi=xp; else lo=xp; }
+    if(p.x<lo){p.x=2*lo-p.x;p.vx*=-1;} if(p.x>hi){p.x=2*hi-p.x;p.vx*=-1;} if(p.y<0){p.y=-p.y;p.vy*=-1;} if(p.y>1){p.y=2-p.y;p.vy*=-1;} }
+  ctx.fillStyle='#fafbfd'; ctx.fillRect(bx,by,bw,bh); ctx.strokeStyle='#3d4558'; ctx.lineWidth=3; ctx.strokeRect(bx,by,bw,bh);
+  if(!mx.open){ ctx.fillStyle='#8a93a6'; ctx.fillRect(bx+bw*xp-3,by,6,bh); }
+  for(const p of mx.parts){ ctx.fillStyle=(p.A||same)?'#1f5fd6':'#e8590c'; ctx.beginPath(); ctx.arc(bx+4+p.x*(bw-8),by+4+p.y*(bh-8),3.6,0,7); ctx.fill(); }
+  ctx.font='13px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#1f5fd6'; ctx.fillText(same?'기체 A':'● 기체 A',bx+bw*xp/2,H-14);
+  ctx.fillStyle=same?'#1f5fd6':'#e8590c'; ctx.fillText(same?'기체 A (같은 기체)':'● 기체 B',bx+bw*(1+xp)/2,H-14);
+  mx.t+=dt; if(mx.t>0.3){ mx.t=0; const L=mx.parts.filter(p=>p.x<xp), aL=L.filter(p=>p.A).length;
+    $('#mx-count').innerHTML=`처음 A 칸(왼쪽 ${(xp*100).toFixed(0)}%) 안의 입자 중 A의 비율: <b>${L.length?(100*aL/L.length).toFixed(0):0}%</b> (완전 혼합되면 x<sub>A</sub> = ${(xp*100).toFixed(0)}%)`; }
+}
+function mixText(){
+  const nA=+$('#mx-nA').value, nB=+$('#mx-nB').value, n=nA+nB, xA=nA/n, xB=nB/n, same=$('#mx-same').checked;
+  $('#mx-nA-v').textContent=nA.toFixed(1); $('#mx-nB-v').textContent=nB.toFixed(1);
+  const sA=-nA*R*Math.log(xA), sB=-nB*R*Math.log(xB), tot=sA+sB;
+  const L= same? [`\\text{같은 기체: 칸막이 제거 전후의 상태가 구별되지 않음}`,`\\Delta_{mix}S = 0\\quad(\\text{깁스 역설: 같은 입자는 구별 불가능})`] :
+   [`x_A = \\frac{n_A}{n} = ${nf(xA,3)},\\quad x_B = ${nf(xB,3)},\\quad V_A = x_AV,\\ V_B = x_BV`,
+    `\\text{각 기체가 등온적으로 } V_i \\to V \\text{ 로 팽창한 것과 같음}`,
+    `\\Delta S_A = n_AR\\ln\\frac{V}{V_A} = -n_AR\\ln x_A = -(${nf(nA,1)})(8.314)\\ln ${nf(xA,3)} = ${tS(sA)}`,
+    `\\Delta S_B = -n_BR\\ln x_B = ${tS(sB)}`,
+    `\\Delta_{mix}S = -nR(x_A\\ln x_A + x_B\\ln x_B) = ${tS(tot)}\\ >\\ 0`,
+    `\\Delta_{mix}H = 0,\\ q = 0\\ \\Rightarrow\\ \\Delta S_{surr} = 0,\\ \\ \\Delta S_{univ} = \\Delta_{mix}S > 0\\ (\\text{자발적})`,
+    `\\text{저절로 다시 분리될 확률} \\sim \\left(\\tfrac12\\right)^{N}\\ \\to\\ 0\\quad(⑧\\ \\text{탭})`];
+  $('#mx-tex').innerHTML=L.map(l=>tex(l)).join('');
+  const pts=[]; for(let i=1;i<200;i++){ const x=i/200; pts.push([x,-(x*Math.log(x)+(1-x)*Math.log(1-x))]); }
+  plot($('#mx-plot'),{xr:[0,1],yr:[0,0.8],xlabel:'x_A',ylabel:'Δ_mix S / nR',lines:[{pts,color:'#7048e8',width:2.5},{pts:[[0,Math.log(2)],[1,Math.log(2)]],color:'#c8b6f2',width:1,dash:[4,4]}],
+    points:[{x:xA,y:same?0:tot/(n*R),color:'#e03131',label:same?'같은 기체: 0':`${nf(tot/(n*R),3)}`}],texts:[{x:0.02,y:Math.log(2)+0.03,text:'ln 2',color:'#7048e8'}]});
+}
+
+/* =====================================================================
+   ⑧ 질서·볼츠만
+   ===================================================================== */
+const bz={parts:[],obs:[],t:0,micro:[],tw:{qA:50,playing:false,t:0}};
+function bzReset(allLeft){ const N=+$('#bz-N').value; $('#bz-N-v').textContent=N; bz.parts=[];
+  for(let i=0;i<N;i++){ const a=Math.random()*6.283; bz.parts.push({x:allLeft?Math.random()*0.5:Math.random(),y:Math.random(),vx:Math.cos(a)*0.35,vy:Math.sin(a)*0.35}); }
+  bz.obs=new Array(N+1).fill(0); bzHist(); }
+function bzFrame(dt){
+  const N=bz.parts.length, {ctx,W,H}=fit($('#bz-box')); ctx.clearRect(0,0,W,H);
+  const bx=10,by=10,bw=W-20,bh=H-40;
+  for(const p of bz.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt*(bw/bh); if(p.x<0){p.x=-p.x;p.vx*=-1;} if(p.x>1){p.x=2-p.x;p.vx*=-1;} if(p.y<0){p.y=-p.y;p.vy*=-1;} if(p.y>1){p.y=2-p.y;p.vy*=-1;} }
+  ctx.fillStyle='#eef4ff'; ctx.fillRect(bx,by,bw/2,bh); ctx.fillStyle='#fff4ec'; ctx.fillRect(bx+bw/2,by,bw/2,bh);
+  ctx.strokeStyle='#3d4558'; ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,bh); ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(bx+bw/2,by); ctx.lineTo(bx+bw/2,by+bh); ctx.stroke(); ctx.setLineDash([]);
+  let nL=0; ctx.fillStyle='#1f5fd6'; for(const p of bz.parts){ if(p.x<0.5) nL++; ctx.beginPath(); ctx.arc(bx+5+p.x*(bw-10),by+5+p.y*(bh-10),4,0,7); ctx.fill(); }
+  ctx.fillStyle='#1c2230'; ctx.font='bold 13px '+FONT; ctx.textAlign='center'; ctx.fillText(`왼쪽 ${nL}개`,bx+bw/4,H-10); ctx.fillText(`오른쪽 ${N-nL}개`,bx+3*bw/4,H-10);
+  bz.t+=dt; if(bz.t>0.12){ bz.t=0; bz.obs[nL]++; bz.nL=nL; bzHist(); }
+  if(bz.tw.playing){ bz.tw.t+=dt; if(bz.tw.t>0.12){ bz.tw.t=0; twStep(); } }
+}
+function bzHist(){
+  const N=bz.parts.length, tot=bz.obs.reduce((a,b)=>a+b,0)||1, nL=bz.nL??0;
+  const fills=[], pts=[]; let pmax=0;
+  for(let k=0;k<=N;k++){ const p=Math.exp(lnC(N,k)-N*Math.log(2)); pmax=Math.max(pmax,p,bz.obs[k]/tot);
+    fills.push({pts:[[k-0.4,0],[k-0.4,p],[k+0.4,p],[k+0.4,0]],color:k===nL?'rgba(224,49,49,0.55)':'rgba(31,95,214,0.35)'}); }
+  for(let k=0;k<=N;k++) if(bz.obs[k]) pts.push({x:k,y:bz.obs[k]/tot,color:'#1c2230',r:3});
+  plot($('#bz-hist'),{xr:[-1,N+1],yr:[0,pmax*1.15],xlabel:'왼쪽 입자 수 n_L',ylabel:'확률',fills,points:pts});
+  const lo=lnC(N,nL);
+  $('#bz-boxinfo').innerHTML=tex(`\\Omega(n_L=${nL}) = \\frac{${N}!}{${nL}!\\,${N-nL}!} = ${Math.exp(lo)<1e15?Math.round(Math.exp(lo)).toLocaleString():Math.exp(lo).toExponential(3)},\\qquad S/k = \\ln\\Omega = ${nf(lo,2)}`)
+    +tex(`P(\\text{모두 왼쪽}) = \\left(\\tfrac12\\right)^{${N}} = ${Math.pow(0.5,N).toExponential(2)}`);
+  $('#bz-histtex').innerHTML=tex(`\\Delta S(\\text{전부 왼쪽} \\to \\text{전체}) = k\\ln\\frac{\\Omega_2}{\\Omega_1} = k\\ln\\frac{2^N}{1} = Nk\\ln 2`)
+    +tex(`N = N_A\\ (1\\ \\text{mol}):\\ \\ \\Delta S = N_Ak\\ln2 = R\\ln 2 = 5.76\\ \\text{J K}^{-1}\\ =\\ nR\\ln\\frac{V_2}{V_1}\\ \\checkmark`)
+    +'<p class="muted">N이 커질수록 분포가 n<sub>L</sub> = N/2 근처에 날카롭게 모입니다. 1몰(10²³개)에서는 사실상 고른 분포만 관측됩니다.</p>';
+}
+function esShuffle(){ const N=+$('#es-N').value, q=+$('#es-q').value, slots=q+N-1, bars=new Set();
+  while(bars.size<N-1) bars.add(Math.floor(Math.random()*slots));
+  const occ=[]; let c=0; for(let i=0;i<slots;i++){ if(bars.has(i)){ occ.push(c); c=0; } else c++; } occ.push(c); bz.micro=occ; esDraw(); }
+function esDraw(){
+  const N=+$('#es-N').value, q=+$('#es-q').value; $('#es-N-v').textContent=N; $('#es-q-v').textContent=q;
+  if(bz.micro.length!==N || bz.micro.reduce((a,b)=>a+b,0)!==q){ esShuffle(); return; }
+  const {ctx,W,H}=fit($('#es-cv')); ctx.clearRect(0,0,W,H);
+  const top=Math.max(6,Math.max(...bz.micro)+1), cw=(W-40)/N, lh=(H-40)/top;
+  ctx.font='11px sans-serif'; ctx.textAlign='right'; ctx.fillStyle='#5b6475';
+  for(let l=0;l<top;l++){ const y=H-24-l*lh; if(l%2===0||top<12) ctx.fillText(l+'ε',28,y+4); }
+  bz.micro.forEach((m,i)=>{ const x=34+i*cw; ctx.strokeStyle='#ccd2dd'; ctx.lineWidth=1;
+    for(let l=0;l<top;l++){ const y=H-24-l*lh; ctx.beginPath(); ctx.moveTo(x+cw*0.15,y); ctx.lineTo(x+cw*0.85,y); ctx.stroke(); }
+    ctx.fillStyle=m?'#d9480f':'#1f5fd6'; ctx.beginPath(); ctx.arc(x+cw/2,H-24-m*lh,Math.min(7,cw/4),0,7); ctx.fill(); });
+  ctx.fillStyle='#1c2230'; ctx.textAlign='center'; ctx.font='12px '+FONT; ctx.fillText(`진동자 ${N}개, 총 에너지 ${q}ε`,W/2,H-6);
+  const qs=[],Ns=[]; for(let k=0;k<=60;k++) qs.push([k,lnOm(N,k)]);
+  const lo=lnOm(N,q), sl=Math.log((q+N)/(q+1)), kT=1/sl;
+  const tl=[[Math.max(0,q-12),lo-sl*Math.min(q,12)],[Math.min(60,q+12),lo+sl*Math.min(12,60-q)]];
+  plot($('#es-S'),{xr:[0,60],yr:[0,lnOm(N,60)*1.08],xlabel:'U / ε (= q)',ylabel:'S / k = ln Ω',lines:[{pts:qs,color:'#0c8599',width:2.5},{pts:tl,color:'#e03131',width:1.5,dash:[5,3]}],
+    points:[{x:q,y:lo,color:'#e03131',label:`kT/ε ≈ ${nf(kT,2)}`}]});
+  $('#es-tex').innerHTML=tex(`\\Omega = \\frac{(${q}+${N}-1)!}{${q}!\\,(${N}-1)!} = ${Math.exp(lo)<1e15?Math.round(Math.exp(lo)).toLocaleString():Math.exp(lo).toExponential(3)},\\quad S/k = ${nf(lo,3)}`)
+    +tex(`\\frac{1}{T} = \\left(\\frac{\\partial S}{\\partial U}\\right)_V \\ \\Rightarrow\\ \\frac{\\varepsilon}{kT} \\approx \\ln\\frac{q+N}{q+1} = ${nf(sl,3)}`)
+    +'<p class="muted">에너지를 더할수록 S가 증가하지만 기울기(1/T)는 점점 작아집니다. 차가운 계(기울기 큼)는 같은 에너지를 받았을 때 엔트로피가 더 크게 증가합니다.</p>';
+}
+function twVals(){ const NA=+$('#tw-NA').value, NB=+$('#tw-NB').value, qt=+$('#tw-q').value; return {NA,NB,qt}; }
+function twStep(){ const {NA,NB,qt}=twVals(), q=bz.tw.qA, f=x=>lnOm(NA,x)+lnOm(NB,qt-x);
+  const up=q<qt?f(q+1):-Infinity, dn=q>0?f(q-1):-Infinity, cur=f(q);
+  if(up>cur&&up>=dn) bz.tw.qA++; else if(dn>cur) bz.tw.qA--; else { bz.tw.playing=false; $('#tw-go').textContent='▶ 열 교환 진행'; }
+  twDraw(); }
+function twDraw(){
+  const {NA,NB,qt}=twVals(); $('#tw-NA-v').textContent=NA; $('#tw-NB-v').textContent=NB; $('#tw-q-v').textContent=qt; $('#tw-qA').max=qt;
+  if(bz.tw.qA>qt) bz.tw.qA=qt; $('#tw-qA-v').textContent=$('#tw-qA').value;
+  const a=[],b=[],t=[]; let best=0,bv=-1;
+  for(let x=0;x<=qt;x++){ const la=lnOm(NA,x), lb=lnOm(NB,qt-x); a.push([x,la]); b.push([x,lb]); t.push([x,la+lb]); if(la+lb>bv){bv=la+lb;best=x;} }
+  const q=bz.tw.qA, cur=lnOm(NA,q)+lnOm(NB,qt-q);
+  plot($('#tw-cv'),{xr:[0,qt],yr:[0,bv*1.1],xlabel:'q_A (A가 가진 양자 수)',ylabel:'ln Ω',
+    lines:[{pts:a,color:'#d9480f',width:1.8},{pts:b,color:'#1971c2',width:1.8},{pts:t,color:'#7048e8',width:3},{pts:[[best,0],[best,bv]],color:'#7048e8',width:1,dash:[4,4]}],
+    points:[{x:q,y:cur,color:'#e03131',r:7,label:'현재'},{x:best,y:bv,color:'#7048e8',r:4,label:'최대'}],
+    texts:[{x:qt*0.02,y:bv*1.03,text:'주황: ln Ω_A | 파랑: ln Ω_B | 보라: ln Ω_tot',color:'#5b6475'}]});
+  const kTA=1/Math.log((q+NA)/(q+1)), kTB=1/Math.log((qt-q+NB)/(qt-q+1));
+  $('#tw-tex').innerHTML=tex(`q_A = ${q},\\ q_B = ${qt-q}:\\quad \\frac{kT_A}{\\varepsilon} \\approx ${nf(kTA,2)},\\quad \\frac{kT_B}{\\varepsilon} \\approx ${nf(kTB,2)}`)
+    +tex(`\\frac{\\Omega_{tot}(\\text{최대})}{\\Omega_{tot}(\\text{현재})} = e^{${nf(bv-cur,2)}} = ${Math.exp(bv-cur)<1e6?nf(Math.exp(bv-cur),2):Math.exp(bv-cur).toExponential(2)}`)
+    +`<p class="muted">${q===best?'Ω_tot가 최대 → 열평형. 이때 두 고체의 온도(기울기)가 같습니다.':(kTA>kTB?'A가 더 뜨거움 → 에너지가 A → B로 흘러 Ω_tot(엔트로피)가 증가합니다.':'B가 더 뜨거움 → 에너지가 B → A로 흘러 Ω_tot(엔트로피)가 증가합니다.')}</p>`;
+}
+function lvDraw(){
+  const type=$('#lv-type').value, v=+$('#lv-T').value, kT=0.05*Math.pow(200,v), L=+$('#lv-L').value;
+  $('#lv-T-v').textContent=kT.toFixed(2); $('#lv-L-v').textContent=L.toFixed(1); $('#lv-L-wrap').style.display=type==='box'?'block':'none';
+  const E=[]; for(let i=0;i<400;i++) E.push(type==='vib'? i : ((i+1)*(i+1)-1)/(L*L));
+  let Z=0,Em=0; E.forEach(e=>{ const b=Math.exp(-e/kT); Z+=b; Em+=e*b; }); Em/=Z; const S=Math.log(Z)+Em/kT;
+  const {ctx,W,H}=fit($('#lv-cv')); ctx.clearRect(0,0,W,H);
+  const Emax=10, y=e=>H-28-(e/Emax)*(H-50), x0=70, bwmax=W-x0-30;
+  ctx.font='11px sans-serif'; ctx.fillStyle='#5b6475'; ctx.textAlign='right';
+  for(let e=0;e<=Emax;e+=2){ ctx.fillText(e+'ε',x0-36,y(e)+4); }
+  ctx.save(); ctx.translate(14,H/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText('에너지 (ε 단위)',0,0); ctx.restore();
+  E.forEach(e=>{ if(e>Emax) return; const p=Math.exp(-e/kT)/Z, yy=y(e);
+    ctx.strokeStyle='#3d4558'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x0-30,yy); ctx.lineTo(x0-4,yy); ctx.stroke();
+    ctx.fillStyle='rgba(12,133,153,0.75)'; ctx.fillRect(x0,yy-4,p*bwmax,8); });
+  ctx.fillStyle='#1c2230'; ctx.font='12px '+FONT; ctx.textAlign='left'; ctx.fillText('막대 길이 = 그 준위의 점유 확률 pᵢ',x0,16);
+  $('#lv-tex').innerHTML=tex(`p_i = \\frac{e^{-E_i/kT}}{q},\\qquad q = \\sum_i e^{-E_i/kT} = ${nf(Z,3)}`)
+    +tex(`\\frac{S}{Nk} = \\ln q + \\frac{\\langle E\\rangle}{kT} = ${nf(Math.log(Z),3)} + ${nf(Em/kT,3)} = ${nf(S,3)}`)
+    +`<p class="muted">${kT<0.15?'저온: 거의 모든 입자가 바닥상태 → Ω ≈ 1, S ≈ 0 (질서, 제3법칙).':'온도가 높을수록 더 많은 준위에 퍼져 S가 커집니다 (무질서).'}
+     ${type==='box'?' 상자가 커지면(L↑) 준위 간격이 좁아져(E ∝ 1/L²) 같은 온도에서 더 많은 준위가 점유됩니다. 이것이 기체가 팽창할 때 엔트로피가 증가하는 분자적 이유입니다.':''}</p>`;
+}
+
+/* =====================================================================
+   ⑨ 화학반응의 엔트로피   (298.15 K, 1 bar 자료)
+   S: J/(mol K), H: ΔfH° kJ/mol, Cp: J/(mol K)
+   ===================================================================== */
+const SPC={
+  H2:{f:'H₂(g)',S:130.68,H:0,Cp:28.82,g:1}, O2:{f:'O₂(g)',S:205.14,H:0,Cp:29.36,g:1}, N2:{f:'N₂(g)',S:191.61,H:0,Cp:29.13,g:1},
+  Cl2:{f:'Cl₂(g)',S:223.07,H:0,Cp:33.91,g:1}, C:{f:'C(s, 흑연)',S:5.74,H:0,Cp:8.53,g:0},
+  H2Ol:{f:'H₂O(l)',S:69.91,H:-285.83,Cp:75.29,g:0}, H2Og:{f:'H₂O(g)',S:188.83,H:-241.82,Cp:33.58,g:1},
+  CO:{f:'CO(g)',S:197.67,H:-110.53,Cp:29.14,g:1}, CO2:{f:'CO₂(g)',S:213.74,H:-393.51,Cp:37.11,g:1},
+  CH4:{f:'CH₄(g)',S:186.26,H:-74.81,Cp:35.31,g:1}, NH3:{f:'NH₃(g)',S:192.45,H:-46.11,Cp:35.06,g:1},
+  NO2:{f:'NO₂(g)',S:240.06,H:33.18,Cp:37.20,g:1}, N2O4:{f:'N₂O₄(g)',S:304.29,H:9.16,Cp:77.28,g:1},
+  SO2:{f:'SO₂(g)',S:248.22,H:-296.83,Cp:39.87,g:1}, SO3:{f:'SO₃(g)',S:256.76,H:-395.72,Cp:50.67,g:1},
+  HCl:{f:'HCl(g)',S:186.91,H:-92.31,Cp:29.12,g:1}, CaCO3:{f:'CaCO₃(s)',S:92.9,H:-1206.9,Cp:81.88,g:0}, CaO:{f:'CaO(s)',S:39.75,H:-635.09,Cp:42.80,g:0},
+  EtOH:{f:'C₂H₅OH(l)',S:160.7,H:-277.69,Cp:111.46,g:0}, Glc:{f:'C₆H₁₂O₆(s)',S:212.1,H:-1273.3,Cp:218.2,g:0}
+};
+const RXN=[
+  {r:[[2,'H2'],[1,'O2']],p:[[2,'H2Ol']],nm:'수소의 연소 (액체 물 생성)'},
+  {r:[[2,'H2'],[1,'O2']],p:[[2,'H2Og']],nm:'수소의 연소 (수증기 생성)'},
+  {r:[[1,'N2'],[3,'H2']],p:[[2,'NH3']],nm:'암모니아 합성 (하버 공정)'},
+  {r:[[1,'CaCO3']],p:[[1,'CaO'],[1,'CO2']],nm:'석회석의 열분해'},
+  {r:[[1,'CH4'],[2,'O2']],p:[[1,'CO2'],[2,'H2Ol']],nm:'메탄의 연소'},
+  {r:[[2,'NO2']],p:[[1,'N2O4']],nm:'NO₂의 이량화'},
+  {r:[[2,'SO2'],[1,'O2']],p:[[2,'SO3']],nm:'SO₂의 산화'},
+  {r:[[1,'H2'],[1,'Cl2']],p:[[2,'HCl']],nm:'염화수소 생성'},
+  {r:[[1,'C'],[1,'O2']],p:[[1,'CO2']],nm:'흑연의 연소'},
+  {r:[[2,'CO'],[1,'O2']],p:[[2,'CO2']],nm:'CO의 산화'},
+  {r:[[1,'Glc'],[6,'O2']],p:[[6,'CO2'],[6,'H2Ol']],nm:'포도당의 산화 (호흡)'},
+  {r:[[1,'Glc']],p:[[2,'EtOH'],[2,'CO2']],nm:'알코올 발효'},
+  {r:[[1,'H2Ol']],p:[[1,'H2Og']],nm:'물의 증발 (298 K)'}
+];
+const rx={i:0,ans:{}};
+const sideTxt=a=>a.map(([v,k])=>(v>1?v+' ':'')+SPC[k].f).join(' + ');
+function rxData(R0){ const sum=(a,key)=>a.reduce((s,[v,k])=>s+v*SPC[k][key],0);
+  const dS=sum(R0.p,'S')-sum(R0.r,'S'), dH=sum(R0.p,'H')-sum(R0.r,'H'), dCp=sum(R0.p,'Cp')-sum(R0.r,'Cp'), dng=sum(R0.p,'g')-sum(R0.r,'g');
+  return {dS,dH,dCp,dng,Sr:sum(R0.r,'S'),Sp:sum(R0.p,'S')}; }
+function rxUI(){
+  $('#rx-sel').innerHTML=RXN.map((r,i)=>`<option value="${i}">${r.nm}</option>`).join('');
+  $('#rx-sel').onchange=()=>{ rx.i=+$('#rx-sel').value; rxDraw(); };
+  $('#rx-T').oninput=rxDraw; rxDraw();
+}
+function rxDraw(){
+  const R0=RXN[rx.i], d=rxData(R0), T=+$('#rx-T').value, ans=rx.ans[rx.i]; $('#rx-T-v').textContent=T;
+  $('#rx-eq').innerHTML=`${sideTxt(R0.r)} → ${sideTxt(R0.p)}`;
+  const show=ans!=null;
+  $('#rx-quiz').innerHTML=`<b>예측:</b> 이 반응의 Δ<sub>r</sub>S°의 부호는?<div><button data-a="1">ΔS° &gt; 0</button><button data-a="-1">ΔS° &lt; 0</button><button data-a="0">바로 보기</button></div>`
+    + (show&&ans!==0? `<div class="${Math.sign(d.dS)===ans?'ok':'ng'}">${Math.sign(d.dS)===ans?'정답!':'아쉽네요.'}</div>`:'')
+    + (show? `<div class="muted">기체 몰수 변화 Δn<sub>gas</sub> = ${d.dng>0?'+':''}${d.dng}. ${d.dng>0?'기체가 늘어나면 대개 ΔS > 0.':d.dng<0?'기체가 줄어들면 대개 ΔS < 0.':'기체 몰수 변화가 0이면 부호 예측이 어렵고 계산이 필요합니다.'}</div>`:'');
+  $$('#rx-quiz button').forEach(b=>b.onclick=()=>{ rx.ans[rx.i]=+b.dataset.a; rxDraw(); });
+  const row=(side,[v,k])=>`<tr><td>${side}</td><td>${SPC[k].f}</td><td>${v}</td><td>${SPC[k].S}</td><td>${SPC[k].H}</td><td>${SPC[k].Cp}</td></tr>`;
+  $('#rx-table').innerHTML=`<table><tr><th></th><th>물질</th><th>ν</th><th>S°<sub>m</sub> (J/mol K)</th><th>Δ<sub>f</sub>H° (kJ/mol)</th><th>C<sub>P,m</sub> (J/mol K)</th></tr>${R0.r.map(x=>row('반응물',x)).join('')}${R0.p.map(x=>row('생성물',x)).join('')}</table>`;
+  // 막대
+  const {ctx,W,H}=fit($('#rx-bar')); ctx.clearRect(0,0,W,H);
+  const mx0=Math.max(d.Sr,d.Sp), x0=90, bwm=W-x0-90, cols=['#1f5fd6','#d9480f','#2b8a3e','#7048e8'];
+  [[`반응물`,R0.r,30],[`생성물`,R0.p,95]].forEach(([lab,arr,y])=>{ let x=x0; ctx.fillStyle='#1c2230'; ctx.font='bold 13px '+FONT; ctx.textAlign='right'; ctx.fillText(lab+' ΣνS°',x0-6,y+24);
+    arr.forEach(([v,k],i)=>{ const w=v*SPC[k].S/mx0*bwm; ctx.fillStyle=cols[i%4]; ctx.globalAlpha=0.75; ctx.fillRect(x,y,w,36); ctx.globalAlpha=1;
+      ctx.fillStyle='#fff'; ctx.font='11px '+FONT; ctx.textAlign='center'; if(w>50) ctx.fillText(`${v}×${SPC[k].f}`,x+w/2,y+22); x+=w; });
+    ctx.fillStyle='#1c2230'; ctx.textAlign='left'; ctx.font='bold 13px sans-serif'; ctx.fillText(show?(arr===R0.r?d.Sr:d.Sp).toFixed(2)+' J/K':'?',x+6,y+24); });
+  // 계산
+  const dS_T=d.dS+d.dCp*Math.log(T/298.15), dH_T=d.dH*1000+d.dCp*(T-298.15), su=-dH_T/T, un=dS_T+su;
+  const term=a=>a.map(([v,k])=>`${v}(${SPC[k].S})`).join(' + ');
+  $('#rx-tex').innerHTML= !show? '<p class="muted">먼저 부호를 예측해 보세요.</p>' : [
+    `\\Delta_r S^\\circ = \\sum\\nu S^\\circ_m(\\text{생성물}) - \\sum\\nu S^\\circ_m(\\text{반응물})`,
+    `= [${term(R0.p)}] - [${term(R0.r)}] = ${tS(d.dS)}`,
+    `\\Delta_r H^\\circ = ${nf(d.dH,2)}\\ \\text{kJ},\\qquad \\Delta_r C_P = ${nf(d.dCp,2)}\\ \\text{J K}^{-1}`,
+    `\\Delta_r S(T) = \\Delta_r S^\\circ + \\Delta_r C_P\\ln\\frac{T}{298.15} = ${tS(dS_T)}`,
+    `\\Delta_r H(T) = \\Delta_r H^\\circ + \\Delta_r C_P(T-298.15) = ${nf(dH_T/1000,2)}\\ \\text{kJ}`,
+    `\\Delta S_{surr} = -\\frac{\\Delta_r H(T)}{T} = ${tS(su)},\\qquad \\Delta S_{univ} = ${tS(un)}`].map(l=>tex(l)).join('')+(show?verdict(un,Math.abs(dS_T)+Math.abs(su)):'');
+  // 온도 그래프
+  const a=[],b=[],c=[]; let cross=null, prev=null;
+  for(let Tt=250;Tt<=1500;Tt+=5){ const s1=d.dS+d.dCp*Math.log(Tt/298.15), s2=-(d.dH*1000+d.dCp*(Tt-298.15))/Tt, u=s1+s2; a.push([Tt,s1]); b.push([Tt,s2]); c.push([Tt,u]);
+    if(prev!==null && prev*u<0 && cross===null) cross=Tt; prev=u; }
+  const all=[...a,...b,...c].map(p=>p[1]), ymin=Math.min(0,...all), ymax=Math.max(0,...all), pad=(ymax-ymin)*0.1||10;
+  const sp={xr:[250,1500],yr:[ymin-pad,ymax+pad],xlabel:'T (K)',ylabel:'J/K',zeroY:true,lines:[{pts:a,color:'#0c8599',width:2},{pts:b,color:'#e67700',width:2},{pts:c,color:'#7048e8',width:3},{pts:[[T,ymin-pad],[T,ymax+pad]],color:'#e03131',width:1,dash:[4,4]}],
+    texts:[{x:270,y:ymax+pad*0.3,text:'청록 Δ_rS · 주황 ΔS_surr · 보라 ΔS_univ',color:'#5b6475'}],points:[]};
+  if(!show) sp.lines=sp.lines.slice(3);
+  if(cross&&show) sp.points.push({x:cross,y:0,color:'#1c2230',label:`≈ ${cross} K`});
+  plot($('#rx-plot'),sp);
+  $('#rx-note').innerHTML= !show?'':(cross? `약 ${cross} K에서 ΔS_univ의 부호가 바뀝니다. 이 온도에서 Δ_rH ≈ TΔ_rS (4장의 ΔG = 0과 같은 조건).`
+     : (d.dS>0&&d.dH<0?'ΔS > 0, ΔH < 0: 모든 온도에서 자발적.':d.dS<0&&d.dH>0?'ΔS < 0, ΔH > 0: 모든 온도에서 비자발적.':'이 온도 범위에서는 부호가 바뀌지 않습니다.'))
+     +' ΔS_univ = −Δ_rG/T 이므로 4장의 깁스 에너지로 이어집니다.';
+}
+
+/* =====================================================================
+   탭 전환, 애니메이션 루프, 초기화
+   ===================================================================== */
+let curTab='lim';
+function redrawStatic(){ if(curTab==='abs') absDraw(); if(curTab==='ent') entDraw(); if(curTab==='sp') spDraw();
+  if(curTab==='mix') mixText(); if(curTab==='bz'){ bzHist(); esDraw(); twDraw(); lvDraw(); } if(curTab==='rx') rxDraw();
+  car.dirty=calc.dirty=true; }
+function showTab(t){ curTab=t; $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t)); redrawStatic(); }
+let last=performance.now();
+function loop(now){ const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(curTab==='lim') limFrame(dt); else if(curTab==='car') carFrame(dt); else if(curTab==='cl') calcFrame(dt);
+  else if(curTab==='mix') mixFrame(dt); else if(curTab==='bz') bzFrame(dt);
+  requestAnimationFrame(loop); }
+window.addEventListener('resize',redrawStatic);
+document.addEventListener('DOMContentLoaded',()=>{
+  renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],macros:MACROS,strict:false,throwOnError:false});
+  $$('#nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+  limUI(); carUI();
+  makeStepper($('#abs-box'),ABS,null); ['abs-ratio','abs-Th'].forEach(id=>$('#'+id).oninput=absDraw);
+  makeStepper($('#ent-box'),ENT,'ent'); $('#ent-N').oninput=entDraw;
+  spUI(); calcUI();
+  ['mx-nA','mx-nB'].forEach(id=>$('#'+id).oninput=mixReset); $('#mx-same').onchange=mixText;
+  $('#mx-go').onclick=()=>{ mx.open=true; }; $('#mx-reset').onclick=mixReset; mixReset();
+  $('#bz-N').oninput=()=>bzReset(false); $('#bz-left').onclick=()=>bzReset(true); $('#bz-clr').onclick=()=>{ bz.obs.fill(0); bzHist(); }; bzReset(false);
+  ['es-N','es-q'].forEach(id=>$('#'+id).oninput=esDraw); $('#es-shuf').onclick=esShuffle;
+  ['tw-NA','tw-NB','tw-q'].forEach(id=>$('#'+id).oninput=()=>{ bz.tw.qA=Math.min(bz.tw.qA,+$('#tw-q').value); $('#tw-qA').value=bz.tw.qA; twDraw(); });
+  $('#tw-qA').oninput=()=>{ bz.tw.qA=+$('#tw-qA').value; bz.tw.playing=false; twDraw(); };
+  $('#tw-go').onclick=()=>{ bz.tw.playing=!bz.tw.playing; $('#tw-go').textContent=bz.tw.playing?'⏸ 정지':'▶ 열 교환 진행'; };
+  ['lv-type','lv-T','lv-L'].forEach(id=>{ $('#'+id).oninput=lvDraw; $('#'+id).onchange=lvDraw; });
+  rxUI();
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
